@@ -115,11 +115,11 @@ public class QualityCombinedConfig {
 
     private static LinkedHashMap<String, Double> getDefaultProbabilities() {
         LinkedHashMap<String, Double> map = new LinkedHashMap<>();
-        map.put("wretched", 0.05);
-        map.put("poor",    0.10);
+        map.put("wretched", 0.03);
+        map.put("poor",    0.12);
         map.put("average", 0.65);
-        map.put("fine",    0.10);
-        map.put("excellent", 0.05);
+        map.put("fine",    0.09);
+        map.put("excellent", 0.06);
         map.put("superb",   0.03);
         map.put("masterwork", 0.015);
         map.put("legendary", 0.005);
@@ -128,7 +128,7 @@ public class QualityCombinedConfig {
 
     private static LinkedHashMap<String, QualityAttribute> getDefaultAttributes() {
         LinkedHashMap<String, QualityAttribute> map = new LinkedHashMap<>();
-        map.put("wretched", new QualityAttribute(0.5f));
+        map.put("wretched", new QualityAttribute(0.6f));
         map.put("poor",    new QualityAttribute(0.75f));
         map.put("average", new QualityAttribute(1.0f));
         map.put("fine",    new QualityAttribute(1.5f));
@@ -141,7 +141,7 @@ public class QualityCombinedConfig {
 
     private static float getDefaultDurability(EnumQuality quality) {
         switch (quality) {
-            case wretched: return 0.5f;
+            case wretched: return 0.6f;
             case poor: return 0.75f;
             case average: return 1.0f;
             case fine: return 1.5f;

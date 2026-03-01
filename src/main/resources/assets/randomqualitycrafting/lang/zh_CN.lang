@@ -1,0 +1,4 @@
+mod.randomqualitycrafting.name=随机品质合成
+randomqualitycrafting.loginMessage=§e[%s]§r 欢迎回来！当前随机耐久的期望相对于平均品质为 §a%s§r。
+randomqualitycrafting.info.ite_compatibility_on=§e[提示]§r ITE 兼容模式已开启，随机品质已禁用以避免冲突。
+randomqualitycrafting.warn.ite_compatibility_off=§c[警告]§r ITE 兼容模式已关闭，连续制作同种装备可能导致经验丢失，请自行承担风险。

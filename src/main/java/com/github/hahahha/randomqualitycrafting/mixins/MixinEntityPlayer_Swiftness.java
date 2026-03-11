@@ -1,0 +1,126 @@
+package com.github.hahahha.randomqualitycrafting.mixins;
+
+import com.github.hahahha.randomqualitycrafting.Constants;
+import com.github.hahahha.randomqualitycrafting.affix.Affix;
+import com.github.hahahha.randomqualitycrafting.affix.AffixHelper;
+import com.github.hahahha.randomqualitycrafting.affix.AffixInstance;
+import com.github.hahahha.randomqualitycrafting.affix.EffectTypes;
+import com.github.hahahha.randomqualitycrafting.api.IMiningSpeedCache;
+import com.github.hahahha.randomqualitycrafting.api.ISwiftnessDirty;
+import net.minecraft.*;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+import java.util.List;
+
+@Mixin(EntityPlayer.class)
+public abstract class MixinEntityPlayer_Swiftness implements ISwiftnessDirty, IMiningSpeedCache {
+
+    @Unique
+    private boolean swiftness_dirty = true;
+    @Unique
+    private float lastSwiftnessBonus = 0.0f;
+    @Unique
+    private int lastHeldItemHash = 0;
+
+    @Override
+    public void markSwiftnessDirty() {
+        this.swiftness_dirty = true;
+    }
+
+    @Unique
+    private float cachedMiningSpeed = 1.0f;
+    @Unique
+    private boolean miningSpeedDirty = true;
+
+    @Override
+    public void markMiningSpeedDirty() {
+        this.miningSpeedDirty = true;
+    }
+
+    @Override
+    public float getCachedMiningSpeed() {
+        if (this.miningSpeedDirty) {
+            EntityPlayer player = (EntityPlayer) (Object) this;
+            ItemStack heldStack = player.getHeldItemStack();
+            if (heldStack != null) {
+                this.cachedMiningSpeed = AffixHelper.applyEffectMultiplier(heldStack, EffectTypes.MINING_SPEED, 1.0f);
+            } else {
+                this.cachedMiningSpeed = 1.0f;
+            }
+            this.miningSpeedDirty = false;
+        }
+        return this.cachedMiningSpeed;
+    }
+
+    @Inject(method = "onLivingUpdate", at = @At("HEAD"))
+    private void onLivingUpdate(CallbackInfo ci) {
+        EntityPlayer player = (EntityPlayer) (Object) this;
+        if (player.worldObj.isRemote) return;
+
+        ItemStack currentHeld = player.getHeldItemStack();
+        int currentHash = (currentHeld == null) ? 0 : currentHeld.hashCode();
+        if (currentHash != this.lastHeldItemHash) {
+            this.markSwiftnessDirty();
+            this.lastHeldItemHash = currentHash;
+        }
+
+        if (!swiftness_dirty) return;
+
+        swiftness_dirty = false;
+        float totalBonus = 0.0f;
+
+        for (ItemStack stack : player.inventory.armorInventory) {
+            if (stack != null && stack.getItem() instanceof ItemArmor) {
+                totalBonus += getMovementSpeedBonus(stack);
+            }
+        }
+
+        ItemStack held = player.getHeldItemStack();
+        if (held != null && !(held.getItem() instanceof ItemArmor)) {
+            totalBonus += getMovementSpeedBonus(held);
+        }
+
+        if (Math.abs(totalBonus - lastSwiftnessBonus) < 0.0001f) return;
+        lastSwiftnessBonus = totalBonus;
+
+        AttributeInstance movementSpeed = player.getEntityAttribute(SharedMonsterAttributes.movementSpeed);
+        if (movementSpeed == null) return;
+
+        AttributeModifier oldMod = movementSpeed.getModifier(Constants.SWIFTNESS_MODIFIER_UUID);
+        if (oldMod != null) {
+            movementSpeed.removeModifier(oldMod);
+        }
+
+        if (totalBonus > 0.0f) {
+            AttributeModifier newMod = new AttributeModifier(Constants.SWIFTNESS_MODIFIER_UUID, "Swiftness bonus", totalBonus, 0);
+            movementSpeed.applyModifier(newMod);
+        }
+    }
+
+    @Unique
+    private float getMovementSpeedBonus(ItemStack stack) {
+        if (stack == null) return 0.0f;
+        List<AffixInstance> affixes = AffixHelper.getAffixes(stack);
+        float bonus = 0.0f;
+        for (AffixInstance inst : affixes) {
+            Affix affix = inst.getAffix();
+            if (affix != null && affix.getEffect().equals(EffectTypes.MOVEMENT_SPEED)) {
+                bonus += affix.getBase() * inst.getLevel();
+            }
+        }
+        return bonus;
+    }
+
+    @Inject(method = "getCurrentPlayerStrVsBlock", at = @At("RETURN"), cancellable = true)
+    private void applyMiningSpeedAffix(int x, int y, int z, boolean apply_held_item, CallbackInfoReturnable<Float> cir) {
+        if (!apply_held_item) return;
+        float original = cir.getReturnValue();
+        float multiplier = this.getCachedMiningSpeed();
+        cir.setReturnValue(original * multiplier);
+    }
+}

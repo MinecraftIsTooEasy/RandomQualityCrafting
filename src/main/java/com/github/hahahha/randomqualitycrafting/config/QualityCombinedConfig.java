@@ -1,17 +1,14 @@
 package com.github.hahahha.randomqualitycrafting.config;
 
 import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
-import com.google.gson.reflect.TypeToken;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import net.minecraft.EnumQuality;
 
-import java.io.*;
-import java.lang.reflect.Type;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
 public class QualityCombinedConfig {
-    private static final String CONFIG_FILE = "config/RandomQualityCrafting_config.json";
     private static QualityConfigData data = null;
 
     private static class QualityConfigData {
@@ -19,101 +16,69 @@ public class QualityCombinedConfig {
         LinkedHashMap<String, QualityAttribute> attributes = new LinkedHashMap<>();
         boolean enableRecast = true;
         boolean enableITECompatibility = true;
+        boolean enableAffixes = true;
+        int affixCountMin = 1;
+        int affixCountMax = 3;
+        boolean affixWeightedRandom = false;
     }
 
     public static class QualityAttribute {
         public float durability;
-        public QualityAttribute() {}
-        public QualityAttribute(float durability) { this.durability = durability; }
-    }
+        public int totalAffixLevel;
 
-    public static boolean isRecastEnabled() {
-        if (data == null) load();
-        return data.enableRecast;
-    }
-
-    public static boolean isITECompatibilityEnabled() {
-        if (data == null) load();
-        return data.enableITECompatibility;
-    }
-
-    public static double[] getProbabilities() {
-        if (data == null) load();
-        EnumQuality[] qualities = EnumQuality.values();
-        double[] array = new double[qualities.length];
-        for (int i = 0; i < qualities.length; i++) {
-            array[i] = data.probabilities.getOrDefault(qualities[i].getUnlocalizedName(), 0.0);
-        }
-        return array;
-    }
-
-    public static float getDurabilityModifier(EnumQuality quality) {
-        if (data == null) load();
-        QualityAttribute attr = data.attributes.get(quality.getUnlocalizedName());
-        return attr != null ? attr.durability : getDefaultDurability(quality);
-    }
-
-    public static void preload() {
-        if (data == null) load();
-    }
-
-    private static void load() {
-        File configFile = new File(CONFIG_FILE);
-        if (!configFile.exists()) {
-            createDefaultConfig(configFile);
+        public QualityAttribute() {
+            this.durability = 1.0f;
+            this.totalAffixLevel = 0;
         }
 
-        try (Reader reader = new FileReader(configFile)) {
-            Gson gson = new Gson();
-            Type type = new TypeToken<QualityConfigData>(){}.getType();
-            data = gson.fromJson(reader, type);
-        } catch (IOException e) {
-            e.printStackTrace();
-            data = getDefaultData();
+        public QualityAttribute(float durability, int totalAffixLevel) {
+            this.durability = durability;
+            this.totalAffixLevel = totalAffixLevel;
         }
+    }
 
-        Map<String, Double> defaultProb = getDefaultProbabilities();
-        for (String key : defaultProb.keySet()) {
-            data.probabilities.putIfAbsent(key, defaultProb.get(key));
-        }
+    public static void loadFromJson(JsonObject root) {
+        Gson gson = new Gson();
+        QualityConfigData newData = new QualityConfigData();
 
-        double sum = data.probabilities.values().stream().mapToDouble(Double::doubleValue).sum();
-        if (Math.abs(sum - 1.0) > 0.0001) {
-            for (String key : data.probabilities.keySet()) {
-                data.probabilities.put(key, data.probabilities.get(key) / sum);
+        if (root.has("probabilities") && root.get("probabilities").isJsonObject()) {
+            JsonObject probObj = root.getAsJsonObject("probabilities");
+            LinkedHashMap<String, Double> probMap = new LinkedHashMap<>();
+            for (Map.Entry<String, JsonElement> entry : probObj.entrySet()) {
+                probMap.put(entry.getKey(), entry.getValue().getAsDouble());
             }
-            saveConfig(configFile);
+            newData.probabilities = probMap;
+        } else {
+            newData.probabilities = getDefaultProbabilities();
         }
 
-        Map<String, QualityAttribute> defaultAttr = getDefaultAttributes();
-        for (String key : defaultAttr.keySet()) {
-            data.attributes.putIfAbsent(key, defaultAttr.get(key));
+        if (root.has("attributes") && root.get("attributes").isJsonObject()) {
+            JsonObject attrObj = root.getAsJsonObject("attributes");
+            LinkedHashMap<String, QualityAttribute> attrMap = new LinkedHashMap<>();
+            for (Map.Entry<String, JsonElement> entry : attrObj.entrySet()) {
+                QualityAttribute attr = gson.fromJson(entry.getValue(), QualityAttribute.class);
+                attrMap.put(entry.getKey(), attr);
+            }
+            newData.attributes = attrMap;
+        } else {
+            newData.attributes = getDefaultAttributes();
         }
+
+        if (root.has("enableRecast")) newData.enableRecast = root.get("enableRecast").getAsBoolean();
+        if (root.has("enableITECompatibility")) newData.enableITECompatibility = root.get("enableITECompatibility").getAsBoolean();
+        if (root.has("enableAffixes")) newData.enableAffixes = root.get("enableAffixes").getAsBoolean();
+        if (root.has("affixCountMin")) newData.affixCountMin = root.get("affixCountMin").getAsInt();
+        if (root.has("affixCountMax")) newData.affixCountMax = root.get("affixCountMax").getAsInt();
+        if (root.has("affixWeightedRandom")) newData.affixWeightedRandom = root.get("affixWeightedRandom").getAsBoolean();
+
+        data = newData;
     }
 
-    private static void saveConfig(File configFile) {
-        try (Writer writer = new FileWriter(configFile)) {
-            Gson gson = new GsonBuilder().setPrettyPrinting().create();
-            gson.toJson(data, writer);
-        } catch (IOException ignored) {}
-    }
-
-    private static void createDefaultConfig(File configFile) {
-        configFile.getParentFile().mkdirs();
+    public static void loadDefault() {
         data = getDefaultData();
-        saveConfig(configFile);
     }
 
-    private static QualityConfigData getDefaultData() {
-        QualityConfigData defaultData = new QualityConfigData();
-        defaultData.probabilities = getDefaultProbabilities();
-        defaultData.attributes = getDefaultAttributes();
-        defaultData.enableRecast = true;
-        defaultData.enableITECompatibility = true;
-        return defaultData;
-    }
-
-    private static LinkedHashMap<String, Double> getDefaultProbabilities() {
+    public static LinkedHashMap<String, Double> getDefaultProbabilities() {
         LinkedHashMap<String, Double> map = new LinkedHashMap<>();
         map.put("wretched", 0.03);
         map.put("poor",    0.12);
@@ -126,17 +91,85 @@ public class QualityCombinedConfig {
         return map;
     }
 
-    private static LinkedHashMap<String, QualityAttribute> getDefaultAttributes() {
+    public static LinkedHashMap<String, QualityAttribute> getDefaultAttributes() {
         LinkedHashMap<String, QualityAttribute> map = new LinkedHashMap<>();
-        map.put("wretched", new QualityAttribute(0.6f));
-        map.put("poor",    new QualityAttribute(0.75f));
-        map.put("average", new QualityAttribute(1.0f));
-        map.put("fine",    new QualityAttribute(1.5f));
-        map.put("excellent", new QualityAttribute(2.0f));
-        map.put("superb",  new QualityAttribute(2.5f));
-        map.put("masterwork", new QualityAttribute(3.0f));
-        map.put("legendary", new QualityAttribute(3.5f));
+        map.put("wretched", new QualityAttribute(0.6f, 1));
+        map.put("poor",    new QualityAttribute(0.75f, 1));
+        map.put("average", new QualityAttribute(1.0f, 2));
+        map.put("fine",    new QualityAttribute(1.5f, 4));
+        map.put("excellent", new QualityAttribute(2.0f, 6));
+        map.put("superb",  new QualityAttribute(2.5f, 8));
+        map.put("masterwork", new QualityAttribute(3.0f, 10));
+        map.put("legendary", new QualityAttribute(3.5f, 12));
         return map;
+    }
+
+    private static QualityConfigData getDefaultData() {
+        QualityConfigData defaultData = new QualityConfigData();
+        defaultData.probabilities = getDefaultProbabilities();
+        defaultData.attributes = getDefaultAttributes();
+        defaultData.enableRecast = true;
+        defaultData.enableITECompatibility = true;
+        defaultData.enableAffixes = true;
+        defaultData.affixCountMin = 1;
+        defaultData.affixCountMax = 3;
+        defaultData.affixWeightedRandom = false;
+        return defaultData;
+    }
+
+    public static boolean isRecastEnabled() {
+        if (data == null) loadDefault();
+        return data.enableRecast;
+    }
+
+    public static boolean isITECompatibilityEnabled() {
+        if (data == null) loadDefault();
+        return data.enableITECompatibility;
+    }
+
+    public static boolean isEnableAffixes() {
+        if (data == null) loadDefault();
+        return data.enableAffixes;
+    }
+
+    public static int getAffixCountMin() {
+        if (data == null) loadDefault();
+        return data.affixCountMin;
+    }
+
+    public static int getAffixCountMax() {
+        if (data == null) loadDefault();
+        return data.affixCountMax;
+    }
+
+    public static boolean isAffixWeightedRandom() {
+        if (data == null) loadDefault();
+        return data.affixWeightedRandom;
+    }
+
+    public static double[] getProbabilities() {
+        if (data == null) loadDefault();
+        EnumQuality[] qualities = EnumQuality.values();
+        double[] array = new double[qualities.length];
+        for (int i = 0; i < qualities.length; i++) {
+            String key = qualities[i].name().toLowerCase();
+            array[i] = data.probabilities.getOrDefault(key, 0.0);
+        }
+        return array;
+    }
+
+    public static float getDurabilityModifier(EnumQuality quality) {
+        if (data == null) loadDefault();
+        String key = quality.name().toLowerCase();
+        QualityAttribute attr = data.attributes.get(key);
+        return attr != null ? attr.durability : getDefaultDurability(quality);
+    }
+
+    public static int getTotalAffixLevel(EnumQuality quality) {
+        if (data == null) loadDefault();
+        String key = quality.name().toLowerCase();
+        QualityAttribute attr = data.attributes.get(key);
+        return attr != null ? attr.totalAffixLevel : getDefaultTotalAffixLevel(quality);
     }
 
     private static float getDefaultDurability(EnumQuality quality) {
@@ -150,6 +183,28 @@ public class QualityCombinedConfig {
             case masterwork: return 3.0f;
             case legendary: return 3.5f;
             default: return 1.0f;
+        }
+    }
+
+    private static int getDefaultTotalAffixLevel(EnumQuality quality) {
+        switch (quality) {
+            case wretched:
+            case poor:
+                return 1;
+            case average:
+                return 2;
+            case fine:
+                return 4;
+            case excellent:
+                return 6;
+            case superb:
+                return 8;
+            case masterwork:
+                return 10;
+            case legendary:
+                return 12;
+            default:
+                return 0;
         }
     }
 }

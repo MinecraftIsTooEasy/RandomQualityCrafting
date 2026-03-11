@@ -1,6 +1,5 @@
 package com.github.hahahha.randomqualitycrafting.util;
 
-import com.github.hahahha.randomqualitycrafting.Compatibility;
 import com.github.hahahha.randomqualitycrafting.config.QualityCombinedConfig;
 import net.minecraft.*;
 
@@ -37,25 +36,21 @@ public class QualityHelper {
         return INGOT_CACHE.get(material);
     }
 
-    /**
-     * 核心随机品质方法（合并后）
-     */
     public static void applyRandomQuality(ItemStack stack) {
         if (stack == null) return;
         Item item = stack.getItem();
         if (!item.hasQuality()) return;
 
-        EnumQuality maxQuality = item.getMaxQuality();
         double[] probs = QualityCombinedConfig.getProbabilities();
-
         double totalProb = 0.0;
         for (double p : probs) totalProb += p;
+
         if (totalProb <= 0.0) {
-            stack.setQuality(maxQuality);
+            stack.setQuality(EnumQuality.average);
             return;
         }
 
-        double r = RANDOM.nextDouble();
+        double r = RANDOM.nextDouble() * totalProb;
         double cumulative = 0.0;
         int selectedOrdinal = 0;
         for (int i = 0; i < probs.length; i++) {
@@ -65,10 +60,13 @@ public class QualityHelper {
                 break;
             }
         }
-        if (selectedOrdinal > maxQuality.ordinal()) {
-            selectedOrdinal = maxQuality.ordinal();
+
+        EnumQuality max = item.getMaxQuality();
+        if (selectedOrdinal > max.ordinal()) {
+            selectedOrdinal = max.ordinal();
         }
-        stack.setQuality(EnumQuality.values()[selectedOrdinal]);
+        EnumQuality selected = EnumQuality.values()[selectedOrdinal];
+        stack.setQuality(selected);
     }
 
     public static Material getItemMaterial(Item item) {
@@ -89,38 +87,7 @@ public class QualityHelper {
         return ingotMaterial != null && toolMaterial == ingotMaterial;
     }
 
-    public static float getMaterialDurability(Material material) {
-        if (material == null) return 0;
-        if (!material.isMetal()) return 0;
-
-        Float cached = DURABILITY_CACHE.get(material);
-        if (cached != null) return cached;
-
-        try {
-            Field field = Material.class.getDeclaredField("durability");
-            field.setAccessible(true);
-            float durability = field.getFloat(material);
-            DURABILITY_CACHE.put(material, durability);
-            return durability;
-        } catch (Exception e) {
-            // 反射失败，记录错误并返回0
-            e.printStackTrace();
-            return 0.0f;
-        }
-    }
-
-    public static boolean canRepairOnAnvil(Material anvilMaterial, Material toolMaterial) {
-        if (anvilMaterial == null || toolMaterial == null) return false;
-        float anvilDur = getMaterialDurability(anvilMaterial);
-        float toolDur = getMaterialDurability(toolMaterial);
-        return anvilDur > 0 && toolDur > 0 && anvilDur >= toolDur;
-    }
-
-    public static Material getAnvilMaterial(World world, int x, int y, int z) {
-        Block block = world.getBlock(x, y, z);
-        if (block instanceof BlockAnvil) {
-            return ((BlockAnvil) block).getMetalType();
-        }
-        return null;
-    }
+    // 注：以下方法已删除（铁砧重铸相关）
+    // public static boolean canRepairOnAnvil(Material anvilMaterial, Material toolMaterial) { ... }
+    // public static Material getAnvilMaterial(World world, int x, int y, int z) { ... }
 }

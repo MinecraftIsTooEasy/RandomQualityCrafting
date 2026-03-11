@@ -9,9 +9,11 @@
     "MixinSlotCrafting_SimpleRandom",
     "MixinItem_QualityAttributes",
     "MixinItemStack_TooltipDurability",
-    "MixinContainerRepair_Recast",
-    "MixinSlotRepairOrEnchantConsumable",
-    "MixinSlotRepair_Output"
+    "MixinContainer_KeybindSwapTarget",
+    "MixinItemStack_TooltipAffixes",
+    "MixinEntityPlayer_Swiftness",
+    "MixinInventoryPlayer_SwiftnessTrigger",
+    "MixinInventoryPlayer_SwiftnessTrigger2"
   ],
   "injectors": {
     "defaultRequire": 1

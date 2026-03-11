@@ -1,4 +1,13 @@
-mod.randomqualitycrafting.name=随机品质合成
-randomqualitycrafting.loginMessage=§e[%s]§r 欢迎回来！当前随机耐久的期望相对于平均品质为 §a%s§r。
-randomqualitycrafting.info.ite_compatibility_on=§e[提示]§r ITE 兼容模式已开启，随机品质已禁用以避免冲突。
-randomqualitycrafting.warn.ite_compatibility_off=§c[警告]§r ITE 兼容模式已关闭，连续制作同种装备可能导致经验丢失，请自行承担风险。
+mod.randomqualitycrafting.name=合成随机品质
+randomqualitycrafting.loginMessage=欢迎！已加载 RQC%s。预期耐久平衡：%s
+randomqualitycrafting.info.ite_compatibility_on=已启用 ITE 兼容模式。
+randomqualitycrafting.warn.ite_compatibility_off=警告：ITE 兼容模式已禁用。
+randomqualitycrafting.info.affixes_enabled=词条系统已启用。
+randomqualitycrafting.info.recast_enabled=重铸已启用。
+container.recastTable=重铸台
+affix.sharpness.name=锋利
+affix.efficiency.name=效率
+affix.protection.name=保护
+affix.unbreaking.name=耐久
+affix.swiftness.name=迅捷
+tile.recastTable.name=重铸台

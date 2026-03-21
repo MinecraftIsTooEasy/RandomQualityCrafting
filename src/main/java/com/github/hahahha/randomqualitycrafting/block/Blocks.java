@@ -1,29 +1,64 @@
 package com.github.hahahha.randomqualitycrafting.block;
 
+import com.github.hahahha.randomqualitycrafting.FeatureGate;
 import com.github.hahahha.randomqualitycrafting.RandomQualityCrafting;
-import net.minecraft.Block;
-import net.minecraft.Item;
-import net.minecraft.ItemStack;
-import net.minecraft.Material;
+import net.minecraft.*;
 import net.xiaoyu233.fml.reload.event.ItemRegistryEvent;
 import net.xiaoyu233.fml.reload.event.RecipeRegistryEvent;
 import net.xiaoyu233.fml.reload.utils.IdUtil;
 
-public class Blocks {
+public final class Blocks {
+    private static final String RECAST_TABLE_ID = "recastTable";
+    private static final String REFINE_TABLE_ID = "refineTable";
+
+    public static final Block RECAST_TABLE = new BlockRecastTable(getNextBlockID(), Material.anvil);
+    public static final Block REFINE_TABLE = new BlockRefineTable(getNextBlockID(), Material.anvil);
+
+    private static final RegistryEntry[] REGISTRY_ENTRIES = new RegistryEntry[]{
+            new RegistryEntry(RECAST_TABLE_ID, RECAST_TABLE),
+            new RegistryEntry(REFINE_TABLE_ID, REFINE_TABLE)
+    };
+
+    private Blocks() {}
+
+    public static void registerItemBlocks(ItemRegistryEvent event) {
+        if (event == null) {
+            return;
+        }
+        for (RegistryEntry entry : REGISTRY_ENTRIES) {
+            Item itemBlock = new ItemBlock(entry.block)
+                    .setUnlocalizedName(entry.id)
+                    .setCreativeTab(CreativeTabs.tabDecorations);
+            event.register(RandomQualityCrafting.MOD_ID, entry.id, itemBlock, CreativeTabs.tabDecorations);
+        }
+    }
+
+    public static void registerRecipes(RecipeRegistryEvent event) {
+        if (event == null || !FeatureGate.isRecastEnabled()) {
+            return;
+        }
+
+        event.registerShapedRecipe(new ItemStack(RECAST_TABLE), true,
+                "III", "I I", "III",
+                'I', Item.ingotIron);
+
+        event.registerShapedRecipe(new ItemStack(REFINE_TABLE), true,
+                "III", "IRI", "III",
+                'I', Item.ingotIron,
+                'R', RECAST_TABLE);
+    }
+
     private static int getNextBlockID() {
         return IdUtil.getNextBlockID();
     }
 
-    // 重铸台方块实例
-    public static final Block RECAST_TABLE = new BlockRecastTable(getNextBlockID(), Material.anvil);
+    private static final class RegistryEntry {
+        private final String id;
+        private final Block block;
 
-    public static void registerItemBlocks(ItemRegistryEvent event) {
-        event.registerItemBlock(RandomQualityCrafting.MOD_ID,"recastTable","recastTable",RECAST_TABLE);
-    }
-
-    public static void registerRecipes(RecipeRegistryEvent event){
-        event.registerShapedRecipe(new ItemStack(Blocks.RECAST_TABLE,1),true,
-                "III", " I ", "III",
-                'I', Item.ingotIron);
+        private RegistryEntry(String id, Block block) {
+            this.id = id;
+            this.block = block;
+        }
     }
 }

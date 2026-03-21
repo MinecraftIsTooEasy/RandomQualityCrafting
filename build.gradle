@@ -1,71 +1,131 @@
+import java.text.SimpleDateFormat
+
 plugins {
+    // 使用FML Loom插件，版本0.1.local（本地）
     id 'fml-loom' version '0.1.local'
-    id 'maven-publish'
+    id 'maven-publish'  // 用于发布模组到Maven仓库
 }
 
+// 从gradle.properties中读取版本和组
 version = project.mod_version
 group = project.maven_group
 
+static def buildTime() {
+    def df = new SimpleDateFormat("yyyyMMddHHmm")
+    df.setTimeZone(TimeZone.getTimeZone("GMT+8"))
+    return df.format(new Date())
+}
+
 base {
-    archivesName = project.archives_base_name
+    archivesName = "[合成随机品质]"+ project.archives_base_name
 }
 
 repositories {
-    mavenLocal()
     maven {
-        name = "Spongepowered"
-        url = "https://repo.spongepowered.org/repository/maven-public/"
+        name = "ModdedMITE"
+        url = uri("https://maven.limingzxc.top/repository/maven-public/")
     }
 }
+
+configurations {
+    fml
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+
+    fml "com.github.MinecraftIsTooEasy:FishModLoader:3.4.2"
+    implementation "com.github.MinecraftIsTooEasy:FishModLoader:3.4.2"
+
+    implementation "com.github.MinecraftIsTooEasy:RustedIronCore:1.5.0"
+    implementation "com.github.MinecraftIsTooEasy:Conditional-Mixin:0.6.4"
+
+    implementation "com.github.MinecraftIsTooEasy:MITE-ITE:2.0.19"
+    implementation "com.github.MinecraftIsTooEasy:Baubles:1.1.1"
+    implementation "com.github.MinecraftIsTooEasy:NewShop:1.0.1"
+    implementation "com.github.MinecraftIsTooEasy:Extreme:0.1.6.12"
+    implementation "com.github.MinecraftIsTooEasy:BeyondExtreme:3.0.8"
+
+    // useful mods (disabled in dev runtime to avoid loom_mappings resolution issues)
+
+    implementation "com.github.MinecraftIsTooEasy:Gson:2.10.1"
+    implementation "com.github.MinecraftIsTooEasy:FastUtil:8.5.12"
+    implementation "com.github.MinecraftIsTooEasy:EMI:1.1.24"
+}
+
+def fmlResolvedFile = configurations.fml.files.iterator().next()
 
 loom {
     accessWidenerPath = file("src/main/resources/randomqualitycrafting.accesswidener")
     mergedMinecraftJar()
-    setFML(new File("F:\\mitemod\\fml\\FishModLoader-v3.4.2.jar"))
+
     mods {
-        "RandomQualityCrafting" {
+        "BeyondExtreme" {
             sourceSet sourceSets.main
         }
     }
 }
 
-dependencies {
-    minecraft "com.mojang:minecraft:${project.minecraft_version}"
-    mappings loom.fmlMCPMappings()
-    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
-
-    // RIC 和 ManyLib 依赖
-    implementation files('libs/RustedIronCore-1.5.0.jar')
-    implementation files('libs/ManyLib-2.3.0.jar')
-    implementation files(loom.getFML().toPath())
-}
+loom.setFML(fmlResolvedFile)
+dependencies.add("mappings", loom.fmlMCPMappings())
 
 processResources {
+    filteringCharset = 'UTF-8'
     inputs.property "version", project.version
+    // 处理资源文件时，将fml.mod.json中的${version}替换为实际版本
+    inputs.property "version", project.version
+
     filesMatching("fml.mod.json") {
         expand "version": project.version
     }
 }
 
+// 设置Java编译版本为17
 tasks.withType(JavaCompile).configureEach {
     it.options.release = 17
+    it.options.encoding = 'UTF-8'
 }
 
 java {
-    withSourcesJar()
+    withSourcesJar()  // 生成源码jar
+
     sourceCompatibility = JavaVersion.VERSION_17
     targetCompatibility = JavaVersion.VERSION_17
 }
 
-jar { }
+jar {
+    from("LICENSE") {
+        rename { "${it}_${project.base.archivesName.get()}"}
+    }
+}
 
+tasks.named('runClient', JavaExec).configure { exec ->
+    def user = project.hasProperty('username') ? project.username : 'Dev'
+    exec.setArgs(['--username', user, '--session', '0', '--width', '854', '--height', '480'])
+}
+
+// 发布配置
 publishing {
     publications {
         mavenJava(MavenPublication) {
+            groupId = project.maven_group
+            artifactId = project.archives_base_name
+            version = project.mod_version
             from components.java
         }
     }
+
+    // See https://docs.gradle.org/current/userguide/publishing_maven.html for information on how to set up publishing.
     repositories {
-        mavenLocal()
+        maven {
+            name = "ModdedMITE"
+            url = uri("https://maven.limingzxc.top/repository/maven-releases/")
+            credentials {
+                // Read only from gradle.properties (user level, your gradle_home)
+                username = project.findProperty("nexusUsername")
+                password = project.findProperty("nexusPassword")
+            }
+        }
     }
 }

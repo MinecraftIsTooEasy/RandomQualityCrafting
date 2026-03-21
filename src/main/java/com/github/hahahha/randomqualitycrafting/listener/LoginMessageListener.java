@@ -1,59 +1,93 @@
 package com.github.hahahha.randomqualitycrafting.listener;
 
 import com.github.hahahha.randomqualitycrafting.Compatibility;
+import com.github.hahahha.randomqualitycrafting.FeatureGate;
 import com.github.hahahha.randomqualitycrafting.RandomQualityCrafting;
 import com.github.hahahha.randomqualitycrafting.config.QualityCombinedConfig;
 import moddedmite.rustedironcore.api.event.events.PlayerLoggedInEvent;
 import moddedmite.rustedironcore.api.event.listener.IPlayerEventListener;
+import net.minecraft.EnumChatFormatting;
 import net.minecraft.EnumQuality;
 import net.minecraft.ServerPlayer;
 import net.minecraft.StatCollector;
+
+import java.util.Map;
 
 public class LoginMessageListener implements IPlayerEventListener {
 
     @Override
     public void onPlayerLoggedIn(PlayerLoggedInEvent event) {
         ServerPlayer player = event.player();
-        // 欢迎信息
         double expectedMultiplier = calculateExpectedDurabilityMultiplier();
-        String loginMsg = StatCollector.translateToLocalFormatted("randomqualitycrafting.loginMessage",
-                RandomQualityCrafting.MOD_VERSION, String.format("%.2f", expectedMultiplier));
-        player.addChatMessage(loginMsg);
 
-        // ITE 兼容模式信息
-        if (QualityCombinedConfig.isITECompatibilityEnabled()) {
-            if (Compatibility.HAS_ITE) {
-                player.addChatMessage(StatCollector.translateToLocal("randomqualitycrafting.info.ite_compatibility_on"));
-            }
+        String iteStatus;
+        if (Compatibility.HAS_ITE) {
+            iteStatus = QualityCombinedConfig.isITECompatibilityEnabled()
+                    ? coloredState("randomqualitycrafting.state.enabled", EnumChatFormatting.DARK_GREEN)
+                    : coloredState("randomqualitycrafting.state.disabled", EnumChatFormatting.DARK_RED);
         } else {
-            if (Compatibility.HAS_ITE) {
-                player.addChatMessage(StatCollector.translateToLocal("randomqualitycrafting.warn.ite_compatibility_off"));
-            }
+            iteStatus = coloredState("randomqualitycrafting.state.not_installed", EnumChatFormatting.GRAY);
         }
 
-        // 词条系统信息
-        if (QualityCombinedConfig.isEnableAffixes()) {
-            player.addChatMessage(StatCollector.translateToLocal("randomqualitycrafting.info.affixes_enabled"));
-        }
+        String affixStatus = QualityCombinedConfig.isEnableAffixes()
+                ? coloredState("randomqualitycrafting.state.enabled", EnumChatFormatting.DARK_GREEN)
+                : coloredState("randomqualitycrafting.state.disabled", EnumChatFormatting.DARK_RED);
+        String recastStatus = FeatureGate.isRecastEnabled()
+                ? coloredState("randomqualitycrafting.state.enabled", EnumChatFormatting.DARK_GREEN)
+                : coloredState("randomqualitycrafting.state.disabled", EnumChatFormatting.DARK_RED);
 
-        // 重铸功能信息
-        if (QualityCombinedConfig.isRecastEnabled()) {
-            player.addChatMessage(StatCollector.translateToLocal("randomqualitycrafting.info.recast_enabled"));
-        }
+        String loginMsg = StatCollector.translateToLocalFormatted(
+                "randomqualitycrafting.loginMessage",
+                RandomQualityCrafting.MOD_VERSION,
+                String.format("%.2f", expectedMultiplier),
+                iteStatus,
+                affixStatus,
+                recastStatus
+        );
+        player.addChatMessage(loginMsg);
     }
 
     private double calculateExpectedDurabilityMultiplier() {
         double[] probs = QualityCombinedConfig.getProbabilities();
         double totalProb = 0.0;
         for (double p : probs) totalProb += p;
-        if (totalProb <= 0.0) return 1.0;
+        if (totalProb <= 0.0) return calculateDefaultExpectedDurabilityMultiplier();
 
         EnumQuality[] qualities = EnumQuality.values();
         double sum = 0.0;
-        for (int i = 0; i < probs.length; i++) {
+        int len = Math.min(probs.length, qualities.length);
+        for (int i = 0; i < len; i++) {
             float multiplier = QualityCombinedConfig.getDurabilityModifier(qualities[i]);
             sum += probs[i] * multiplier;
         }
         return sum / totalProb;
+    }
+
+    private double calculateDefaultExpectedDurabilityMultiplier() {
+        Map<String, Double> defaultProbabilities = QualityCombinedConfig.getDefaultProbabilities();
+        Map<String, QualityCombinedConfig.QualityAttribute> defaultAttributes = QualityCombinedConfig.getDefaultAttributes();
+
+        double totalProb = 0.0;
+        double sum = 0.0;
+        for (EnumQuality quality : EnumQuality.values()) {
+            String key = quality.name().toLowerCase();
+            double probability = defaultProbabilities.getOrDefault(key, 0.0);
+            float durability = 1.0f;
+            QualityCombinedConfig.QualityAttribute attr = defaultAttributes.get(key);
+            if (attr != null) {
+                durability = attr.durability;
+            }
+            sum += probability * durability;
+            totalProb += probability;
+        }
+
+        if (totalProb <= 0.0) {
+            return 1.15;
+        }
+        return sum / totalProb;
+    }
+
+    private String coloredState(String key, EnumChatFormatting color) {
+        return color + StatCollector.translateToLocal(key) + EnumChatFormatting.RESET;
     }
 }

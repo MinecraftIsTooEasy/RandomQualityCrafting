@@ -1,7 +1,6 @@
 package com.github.hahahha.randomqualitycrafting.mixins;
 
-import com.github.hahahha.randomqualitycrafting.Compatibility;
-import com.github.hahahha.randomqualitycrafting.config.QualityCombinedConfig;
+import com.github.hahahha.randomqualitycrafting.FeatureGate;
 import net.minecraft.Container;
 import net.minecraft.EntityPlayer;
 import net.minecraft.SlotCrafting;
@@ -16,13 +15,15 @@ public class MixinSlotCrafting_DisableFeatures {
 
     @Inject(method = "onSlotClicked", at = @At("HEAD"), cancellable = true)
     private void onSlotClicked(EntityPlayer player, int button, Container container, CallbackInfo ci) {
-        if (button == 1 && !(QualityCombinedConfig.isITECompatibilityEnabled() && Compatibility.HAS_ITE)) {
+        if (button == 1 && FeatureGate.isRandomQualityEnabled()) {
             ci.cancel();
         }
     }
 
     @Inject(method = "getNumCraftingResults", at = @At("HEAD"), cancellable = true)
     private void getNumCraftingResults(EntityPlayer player, CallbackInfoReturnable<Integer> cir) {
-        cir.setReturnValue(1);
+        if (FeatureGate.isRandomQualityEnabled()) {
+            cir.setReturnValue(1);
+        }
     }
 }

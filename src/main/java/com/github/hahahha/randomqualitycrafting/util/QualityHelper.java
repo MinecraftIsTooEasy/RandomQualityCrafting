@@ -3,7 +3,6 @@ package com.github.hahahha.randomqualitycrafting.util;
 import com.github.hahahha.randomqualitycrafting.config.QualityCombinedConfig;
 import net.minecraft.*;
 
-import java.lang.reflect.Field;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Random;
@@ -11,7 +10,6 @@ import java.util.Random;
 public class QualityHelper {
     private static final Random RANDOM = new Random();
 
-    private static final Map<Material, Float> DURABILITY_CACHE = new HashMap<>();
     private static final Map<Material, Item> INGOT_CACHE = new HashMap<>();
     private static boolean ingotCacheBuilt = false;
 
@@ -81,10 +79,30 @@ public class QualityHelper {
 
     public static boolean isMatchingIngot(Item toolItem, ItemStack ingotStack) {
         if (toolItem == null || ingotStack == null) return false;
+        if (!(ingotStack.getItem() instanceof ItemIngot)) return false;
         Material toolMaterial = getItemMaterial(toolItem);
         if (toolMaterial == null) return false;
         Material ingotMaterial = ingotStack.getItem().getMaterialForRepairs();
         return ingotMaterial != null && toolMaterial == ingotMaterial;
+    }
+
+    public static boolean isMatchingMetalBlock(Item toolItem, ItemStack blockStack) {
+        if (toolItem == null || blockStack == null) return false;
+        Item blockItem = blockStack.getItem();
+        if (!(blockItem instanceof ItemBlock)) return false;
+
+        Material toolMaterial = getItemMaterial(toolItem);
+        if (toolMaterial == null) return false;
+
+        Material blockMaterial = blockItem.getMaterialForRepairs();
+        if (blockMaterial == null && blockItem.itemID >= 0 && blockItem.itemID < Block.blocksList.length) {
+            Block block = Block.blocksList[blockItem.itemID];
+            if (block != null) {
+                blockMaterial = block.blockMaterial;
+            }
+        }
+
+        return blockMaterial != null && blockMaterial == toolMaterial;
     }
 
     // 注：以下方法已删除（铁砧重铸相关）

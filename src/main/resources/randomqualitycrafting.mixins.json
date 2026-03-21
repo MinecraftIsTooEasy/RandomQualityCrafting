@@ -9,11 +9,24 @@
     "MixinSlotCrafting_SimpleRandom",
     "MixinItem_QualityAttributes",
     "MixinItemStack_TooltipDurability",
+    "MixinBlock_ProsperityAffix",
     "MixinContainer_KeybindSwapTarget",
+    "MixinItem_Affixes",
     "MixinItemStack_TooltipAffixes",
+    "MixinBlockSoulSand_EnvironmentImmunity",
+    "MixinEntityLivingBase_EnvironmentImmunityMovement",
+    "MixinItemArmor_Protection",
+    "MixinEntityPlayer_ChestAffixes",
+    "MixinEntityPlayer_EnvironmentImmunity",
+    "MixinEntityPlayer_WeaponAffixes",
+    "MixinEntityLivingBase_PlunderAffix",
+    "MixinEntityPlayer_DodgeAffix",
+    "MixinEntityPlayer_HighJump",
     "MixinEntityPlayer_Swiftness",
+    "MixinEntityXPOrb_EnlightenmentAffix",
     "MixinInventoryPlayer_SwiftnessTrigger",
-    "MixinInventoryPlayer_SwiftnessTrigger2"
+    "MixinInventoryPlayer_SwiftnessTrigger2",
+    "MixinNetClientHandler"
   ],
   "injectors": {
     "defaultRequire": 1

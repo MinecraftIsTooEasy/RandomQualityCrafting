@@ -1,7 +1,6 @@
 package com.github.hahahha.randomqualitycrafting.mixins;
 
-import com.github.hahahha.randomqualitycrafting.api.IMiningSpeedCache;
-import com.github.hahahha.randomqualitycrafting.api.ISwiftnessDirty;
+import com.github.hahahha.randomqualitycrafting.util.PlayerAffixCacheUtil;
 import net.minecraft.EntityPlayer;
 import net.minecraft.InventoryPlayer;
 import net.minecraft.ItemStack;
@@ -18,12 +17,7 @@ public class MixinInventoryPlayer_SwiftnessTrigger2 {
         InventoryPlayer inv = (InventoryPlayer) (Object) this;
         if (slot >= inv.mainInventory.length || slot < 9) {
             EntityPlayer player = inv.player;
-            if (player instanceof ISwiftnessDirty) {
-                ((ISwiftnessDirty) player).markSwiftnessDirty();
-            }
-            if (player instanceof IMiningSpeedCache) {
-                ((IMiningSpeedCache) player).markMiningSpeedDirty();
-            }
+            PlayerAffixCacheUtil.markMovementAndMiningDirty(player);
         }
     }
 }

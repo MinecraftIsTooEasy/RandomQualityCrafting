@@ -38,6 +38,11 @@ public class QualityCombinedConfig {
     }
 
     public static void loadFromJson(JsonObject root) {
+        if (root == null) {
+            loadDefault();
+            return;
+        }
+
         Gson gson = new Gson();
         QualityConfigData newData = new QualityConfigData();
 
@@ -45,9 +50,11 @@ public class QualityCombinedConfig {
             JsonObject probObj = root.getAsJsonObject("probabilities");
             LinkedHashMap<String, Double> probMap = new LinkedHashMap<>();
             for (Map.Entry<String, JsonElement> entry : probObj.entrySet()) {
-                probMap.put(entry.getKey(), entry.getValue().getAsDouble());
+                try {
+                    probMap.put(entry.getKey(), entry.getValue().getAsDouble());
+                } catch (Exception ignored) {}
             }
-            newData.probabilities = probMap;
+            newData.probabilities = probMap.isEmpty() ? getDefaultProbabilities() : probMap;
         } else {
             newData.probabilities = getDefaultProbabilities();
         }
@@ -56,10 +63,14 @@ public class QualityCombinedConfig {
             JsonObject attrObj = root.getAsJsonObject("attributes");
             LinkedHashMap<String, QualityAttribute> attrMap = new LinkedHashMap<>();
             for (Map.Entry<String, JsonElement> entry : attrObj.entrySet()) {
-                QualityAttribute attr = gson.fromJson(entry.getValue(), QualityAttribute.class);
-                attrMap.put(entry.getKey(), attr);
+                try {
+                    QualityAttribute attr = gson.fromJson(entry.getValue(), QualityAttribute.class);
+                    if (attr != null) {
+                        attrMap.put(entry.getKey(), attr);
+                    }
+                } catch (Exception ignored) {}
             }
-            newData.attributes = attrMap;
+            newData.attributes = attrMap.isEmpty() ? getDefaultAttributes() : attrMap;
         } else {
             newData.attributes = getDefaultAttributes();
         }
@@ -70,6 +81,12 @@ public class QualityCombinedConfig {
         if (root.has("affixCountMin")) newData.affixCountMin = root.get("affixCountMin").getAsInt();
         if (root.has("affixCountMax")) newData.affixCountMax = root.get("affixCountMax").getAsInt();
         if (root.has("affixWeightedRandom")) newData.affixWeightedRandom = root.get("affixWeightedRandom").getAsBoolean();
+
+        if (newData.affixCountMin < 0) newData.affixCountMin = 0;
+        if (newData.affixCountMax < 0) newData.affixCountMax = 0;
+        if (newData.affixCountMax < newData.affixCountMin) {
+            newData.affixCountMax = newData.affixCountMin;
+        }
 
         data = newData;
     }
@@ -160,6 +177,7 @@ public class QualityCombinedConfig {
 
     public static float getDurabilityModifier(EnumQuality quality) {
         if (data == null) loadDefault();
+        if (quality == null) quality = EnumQuality.average;
         String key = quality.name().toLowerCase();
         QualityAttribute attr = data.attributes.get(key);
         return attr != null ? attr.durability : getDefaultDurability(quality);
@@ -167,6 +185,7 @@ public class QualityCombinedConfig {
 
     public static int getTotalAffixLevel(EnumQuality quality) {
         if (data == null) loadDefault();
+        if (quality == null) quality = EnumQuality.average;
         String key = quality.name().toLowerCase();
         QualityAttribute attr = data.attributes.get(key);
         return attr != null ? attr.totalAffixLevel : getDefaultTotalAffixLevel(quality);

@@ -1,8 +1,6 @@
 package com.github.hahahha.randomqualitycrafting.affix;
 
-import moddedmite.rustedironcore.random.IntegerWeightedEntry;
-
-public class Affix implements IntegerWeightedEntry {
+public class Affix {
     private final String id;
     private final String nameKey;
     private final String type;

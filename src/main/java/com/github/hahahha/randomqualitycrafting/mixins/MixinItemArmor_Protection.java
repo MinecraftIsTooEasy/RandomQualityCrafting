@@ -36,6 +36,9 @@ public class MixinItemArmor_Protection {
             result += FateHelmUtil.getProtectionEquivalentBonus();
         }
 
+        if (Math.abs(result - original) < 0.0001f) {
+            return;
+        }
         cir.setReturnValue(result);
     }
 }

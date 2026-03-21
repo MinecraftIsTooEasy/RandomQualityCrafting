@@ -1,12 +1,14 @@
 package com.github.hahahha.randomqualitycrafting.config;
 
+import com.github.hahahha.randomqualitycrafting.api.PlunderDropBlacklistApi;
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.minecraft.EnumQuality;
+import net.minecraft.Item;
+import net.minecraft.ItemStack;
 
-import java.util.LinkedHashMap;
-import java.util.Map;
+import java.util.*;
 
 public class QualityCombinedConfig {
     private static QualityConfigData data = null;
@@ -20,6 +22,10 @@ public class QualityCombinedConfig {
         int affixCountMin = 1;
         int affixCountMax = 3;
         boolean affixWeightedRandom = false;
+        List<Integer> plunderDropItemIdBlacklist = new ArrayList<>();
+        List<String> plunderDropUnlocalizedNameBlacklist = new ArrayList<>();
+        Set<Integer> plunderDropItemIdBlacklistSet = new HashSet<>();
+        Set<String> plunderDropUnlocalizedNameBlacklistSet = new HashSet<>();
     }
 
     public static class QualityAttribute {
@@ -81,12 +87,43 @@ public class QualityCombinedConfig {
         if (root.has("affixCountMin")) newData.affixCountMin = root.get("affixCountMin").getAsInt();
         if (root.has("affixCountMax")) newData.affixCountMax = root.get("affixCountMax").getAsInt();
         if (root.has("affixWeightedRandom")) newData.affixWeightedRandom = root.get("affixWeightedRandom").getAsBoolean();
+        if (root.has("plunderDropItemIdBlacklist") && root.get("plunderDropItemIdBlacklist").isJsonArray()) {
+            List<Integer> ids = new ArrayList<>();
+            for (JsonElement elem : root.getAsJsonArray("plunderDropItemIdBlacklist")) {
+                try {
+                    ids.add(elem.getAsInt());
+                } catch (Exception ignored) {}
+            }
+            newData.plunderDropItemIdBlacklist = ids;
+        } else {
+            newData.plunderDropItemIdBlacklist = new ArrayList<>();
+        }
+        if (root.has("plunderDropUnlocalizedNameBlacklist") && root.get("plunderDropUnlocalizedNameBlacklist").isJsonArray()) {
+            List<String> names = new ArrayList<>();
+            for (JsonElement elem : root.getAsJsonArray("plunderDropUnlocalizedNameBlacklist")) {
+                try {
+                    String value = elem.getAsString();
+                    if (value != null) {
+                        String normalized = normalizeName(value);
+                        if (!normalized.isEmpty()) {
+                            names.add(normalized);
+                        }
+                    }
+                } catch (Exception ignored) {}
+            }
+            newData.plunderDropUnlocalizedNameBlacklist = names;
+        } else {
+            newData.plunderDropUnlocalizedNameBlacklist = new ArrayList<>();
+        }
 
         if (newData.affixCountMin < 0) newData.affixCountMin = 0;
         if (newData.affixCountMax < 0) newData.affixCountMax = 0;
         if (newData.affixCountMax < newData.affixCountMin) {
             newData.affixCountMax = newData.affixCountMin;
         }
+
+        newData.plunderDropItemIdBlacklistSet = new HashSet<>(newData.plunderDropItemIdBlacklist);
+        newData.plunderDropUnlocalizedNameBlacklistSet = new HashSet<>(newData.plunderDropUnlocalizedNameBlacklist);
 
         data = newData;
     }
@@ -131,6 +168,10 @@ public class QualityCombinedConfig {
         defaultData.affixCountMin = 1;
         defaultData.affixCountMax = 3;
         defaultData.affixWeightedRandom = false;
+        defaultData.plunderDropItemIdBlacklist = new ArrayList<>();
+        defaultData.plunderDropUnlocalizedNameBlacklist = new ArrayList<>();
+        defaultData.plunderDropItemIdBlacklistSet = new HashSet<>();
+        defaultData.plunderDropUnlocalizedNameBlacklistSet = new HashSet<>();
         return defaultData;
     }
 
@@ -162,6 +203,35 @@ public class QualityCombinedConfig {
     public static boolean isAffixWeightedRandom() {
         if (data == null) loadDefault();
         return data.affixWeightedRandom;
+    }
+
+    public static List<Integer> getPlunderDropItemIdBlacklist() {
+        if (data == null) loadDefault();
+        return Collections.unmodifiableList(data.plunderDropItemIdBlacklist);
+    }
+
+    public static List<String> getPlunderDropUnlocalizedNameBlacklist() {
+        if (data == null) loadDefault();
+        return Collections.unmodifiableList(data.plunderDropUnlocalizedNameBlacklist);
+    }
+
+    public static boolean isPlunderDropBlacklisted(ItemStack stack) {
+        if (data == null) loadDefault();
+        if (stack == null) {
+            return false;
+        }
+        if (PlunderDropBlacklistApi.isBlacklisted(stack)) {
+            return true;
+        }
+        if (data.plunderDropItemIdBlacklistSet.contains(stack.itemID)) {
+            return true;
+        }
+        Item item = stack.getItem();
+        if (item == null) {
+            return false;
+        }
+        String name = normalizeName(item.getUnlocalizedName());
+        return matchesNameBlacklist(name, data.plunderDropUnlocalizedNameBlacklistSet);
     }
 
     public static double[] getProbabilities() {
@@ -225,5 +295,25 @@ public class QualityCombinedConfig {
             default:
                 return 0;
         }
+    }
+
+    private static String normalizeName(String value) {
+        if (value == null) {
+            return "";
+        }
+        return value.trim().toLowerCase(java.util.Locale.ROOT);
+    }
+
+    private static boolean matchesNameBlacklist(String normalizedName, Set<String> blacklist) {
+        if (normalizedName.isEmpty() || blacklist == null || blacklist.isEmpty()) {
+            return false;
+        }
+        if (blacklist.contains(normalizedName)) {
+            return true;
+        }
+        if (normalizedName.startsWith("item.")) {
+            return blacklist.contains(normalizedName.substring(5));
+        }
+        return blacklist.contains("item." + normalizedName);
     }
 }

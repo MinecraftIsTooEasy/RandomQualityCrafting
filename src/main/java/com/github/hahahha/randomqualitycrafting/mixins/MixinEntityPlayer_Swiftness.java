@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Mixin(EntityPlayer.class)
+@Mixin(value = EntityPlayer.class, priority = 800)
 public abstract class MixinEntityPlayer_Swiftness implements ISwiftnessDirty, IMiningSpeedCache {
 
     @Unique
@@ -125,8 +125,13 @@ public abstract class MixinEntityPlayer_Swiftness implements ISwiftnessDirty, IM
     private void applyMiningSpeedAffix(int x, int y, int z, boolean apply_held_item, CallbackInfoReturnable<Float> cir) {
         if (!QualityCombinedConfig.isEnableAffixes()) return;
         if (!apply_held_item) return;
+        EntityPlayer player = (EntityPlayer) (Object) this;
+        ItemStack heldStack = player.getHeldItemStack();
+        if (heldStack == null) return;
         float original = cir.getReturnValue();
+        if (original <= 0.0f) return;
         float multiplier = this.getCachedMiningSpeed();
+        if (Math.abs(multiplier - 1.0f) < 0.0001f) return;
         cir.setReturnValue(original * multiplier);
     }
 }

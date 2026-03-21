@@ -8,7 +8,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(NetClientHandler.class)
+@Mixin(value = NetClientHandler.class, priority = 800)
 public class MixinNetClientHandler {
     @Inject(method = "handleOpenWindow", at = @At("HEAD"), cancellable = true)
     public void onHandleOpenWindow(Packet100OpenWindow packet, CallbackInfo ci) {

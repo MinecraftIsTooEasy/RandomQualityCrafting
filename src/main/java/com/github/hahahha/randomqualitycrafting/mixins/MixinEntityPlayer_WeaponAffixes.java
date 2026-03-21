@@ -3,28 +3,29 @@ package com.github.hahahha.randomqualitycrafting.mixins;
 import com.github.hahahha.randomqualitycrafting.affix.AffixEffects;
 import com.github.hahahha.randomqualitycrafting.affix.EffectTypes;
 import com.github.hahahha.randomqualitycrafting.config.QualityCombinedConfig;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.*;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Redirect;
 
 import java.util.List;
 
 @Mixin(EntityPlayer.class)
 public class MixinEntityPlayer_WeaponAffixes {
 
-    @Redirect(
+    @WrapOperation(
             method = "attackTargetEntityWithCurrentItem",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/Entity;attackEntityFrom(Lnet/minecraft/Damage;)Lnet/minecraft/EntityDamageResult;")
     )
-    private EntityDamageResult applyWeaponAffixes(Entity target, Damage damage) {
+    private EntityDamageResult applyWeaponAffixes(Entity target, Damage damage, Operation<EntityDamageResult> original) {
         EntityPlayer player = (EntityPlayer) (Object) this;
         if (!canApplyWeaponAffixes(player)) {
-            return target.attackEntityFrom(damage);
+            return original.call(target, damage);
         }
 
         applyCrowstrikeBeforeHit(player, target, damage);
-        EntityDamageResult result = target.attackEntityFrom(damage);
+        EntityDamageResult result = original.call(target, damage);
         applySatietyBladeAfterHit(player, result);
         applySweepingAfterHit(player, target, result);
         return result;

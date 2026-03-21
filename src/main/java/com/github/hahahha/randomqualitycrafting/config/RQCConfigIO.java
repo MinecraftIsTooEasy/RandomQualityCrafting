@@ -92,6 +92,8 @@ public final class RQCConfigIO {
         root.addProperty("affixCountMin", 1);
         root.addProperty("affixCountMax", 3);
         root.addProperty("affixWeightedRandom", false);
+        root.add("plunderDropItemIdBlacklist", gson.toJsonTree(new ArrayList<Integer>()));
+        root.add("plunderDropUnlocalizedNameBlacklist", gson.toJsonTree(new ArrayList<String>()));
 
         List<Affix> defaultAffixes = new ArrayList<>(AffixConfig.getDefaultAffixes());
         root.add("affixes", gson.toJsonTree(defaultAffixes));

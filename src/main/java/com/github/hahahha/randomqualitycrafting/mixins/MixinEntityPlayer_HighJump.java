@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Mixin(EntityPlayer.class)
+@Mixin(value = EntityPlayer.class, priority = 800)
 public class MixinEntityPlayer_HighJump {
 
     @Unique
@@ -79,7 +79,7 @@ public class MixinEntityPlayer_HighJump {
         armJumpFallGraceBuffer();
     }
 
-    @Inject(method = "attackEntityFrom(Lnet/minecraft/Damage;)Lnet/minecraft/EntityDamageResult;", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "attackEntityFrom(Lnet/minecraft/Damage;)Lnet/minecraft/EntityDamageResult;", at = @At("HEAD"))
     private void absorbHighJumpFallDamage(Damage damage, CallbackInfoReturnable<EntityDamageResult> cir) {
         EntityPlayer player = (EntityPlayer) (Object) this;
         if (player == null || player.worldObj == null || player.worldObj.isRemote) {
@@ -89,7 +89,7 @@ public class MixinEntityPlayer_HighJump {
             clearAllFallBuffers();
             return;
         }
-        if (damage == null || !damage.isFallDamage()) {
+        if (damage == null || damage.isNil() || damage.getAmount() <= 0.0f || !damage.isFallDamage()) {
             return;
         }
 
@@ -104,7 +104,7 @@ public class MixinEntityPlayer_HighJump {
         float reducedAmount = damage.getAmount() - reduction;
         if (reducedAmount <= 0.0f) {
             damage.setNil();
-            cir.setReturnValue(null);
+            clearAllFallBuffers();
             return;
         }
         damage.setAmount(reducedAmount);

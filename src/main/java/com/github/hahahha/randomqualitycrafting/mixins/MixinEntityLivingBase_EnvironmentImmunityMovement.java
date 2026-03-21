@@ -1,6 +1,9 @@
 package com.github.hahahha.randomqualitycrafting.mixins;
 
 import com.github.hahahha.randomqualitycrafting.util.EnvironmentImmunityUtil;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.Block;
 import net.minecraft.EntityLivingBase;
 import net.minecraft.Material;
@@ -9,10 +12,9 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(EntityLivingBase.class)
+@Mixin(value = EntityLivingBase.class, priority = 800)
 public abstract class MixinEntityLivingBase_EnvironmentImmunityMovement {
 
     @Shadow
@@ -38,44 +40,44 @@ public abstract class MixinEntityLivingBase_EnvironmentImmunityMovement {
         this.jumpTicks = 10;
     }
 
-    @Redirect(method = "moveEntityWithHeading", at = @At(value = "INVOKE", target = "Lnet/minecraft/EntityLivingBase;isInWater()Z"))
-    private boolean ignoreWaterSpeedPenalty(EntityLivingBase living) {
+    @ModifyExpressionValue(method = "moveEntityWithHeading", at = @At(value = "INVOKE", target = "Lnet/minecraft/EntityLivingBase;isInWater()Z"))
+    private boolean ignoreWaterSpeedPenalty(boolean original) {
         if (hasEnvironmentImmunity()) {
             return false;
         }
-        return living.isInWater();
+        return original;
     }
 
-    @Redirect(method = "moveEntityWithHeading", at = @At(value = "INVOKE", target = "Lnet/minecraft/EntityLivingBase;handleLavaMovement()Z"))
-    private boolean ignoreLavaSpeedPenalty(EntityLivingBase living) {
+    @ModifyExpressionValue(method = "moveEntityWithHeading", at = @At(value = "INVOKE", target = "Lnet/minecraft/EntityLivingBase;handleLavaMovement()Z"))
+    private boolean ignoreLavaSpeedPenalty(boolean original) {
         if (hasEnvironmentImmunity()) {
             return false;
         }
-        return living.handleLavaMovement();
+        return original;
     }
 
-    @Redirect(method = "onLivingUpdate", at = @At(value = "INVOKE", target = "Lnet/minecraft/EntityLivingBase;isInWater()Z", ordinal = 0))
-    private boolean ignoreWaterSwimJump(EntityLivingBase living) {
+    @ModifyExpressionValue(method = "onLivingUpdate", at = @At(value = "INVOKE", target = "Lnet/minecraft/EntityLivingBase;isInWater()Z", ordinal = 0))
+    private boolean ignoreWaterSwimJump(boolean original) {
         if (hasEnvironmentImmunity()) {
             return false;
         }
-        return living.isInWater();
+        return original;
     }
 
-    @Redirect(method = "onLivingUpdate", at = @At(value = "INVOKE", target = "Lnet/minecraft/EntityLivingBase;handleLavaMovement()Z", ordinal = 0))
-    private boolean ignoreLavaSwimJump(EntityLivingBase living) {
+    @ModifyExpressionValue(method = "onLivingUpdate", at = @At(value = "INVOKE", target = "Lnet/minecraft/EntityLivingBase;handleLavaMovement()Z", ordinal = 0))
+    private boolean ignoreLavaSwimJump(boolean original) {
         if (hasEnvironmentImmunity()) {
             return false;
         }
-        return living.handleLavaMovement();
+        return original;
     }
 
-    @Redirect(method = "moveEntityWithHeading", at = @At(value = "FIELD", target = "Lnet/minecraft/Block;slipperiness:F"))
-    private float ignoreIceSlipperiness(Block block) {
+    @WrapOperation(method = "moveEntityWithHeading", at = @At(value = "FIELD", target = "Lnet/minecraft/Block;slipperiness:F"))
+    private float ignoreIceSlipperiness(Block block, Operation<Float> original) {
         if (block != null && block.blockMaterial == Material.ice && hasEnvironmentImmunity()) {
             return 0.6f;
         }
-        return block.slipperiness;
+        return original.call(block);
     }
 
     @Unique

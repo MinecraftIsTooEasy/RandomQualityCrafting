@@ -15,7 +15,7 @@ public abstract class MixinItem_QualityAttributes {
     @Shadow
     private int maxDamage;
 
-    @Inject(method = "getMaxDamage(Lnet/minecraft/EnumQuality;)I", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "getMaxDamage(Lnet/minecraft/EnumQuality;)I", at = @At("RETURN"), cancellable = true)
     private void onGetMaxDamage(EnumQuality quality, CallbackInfoReturnable<Integer> cir) {
         Item self = (Item)(Object)this;
         if (!self.hasQuality()) return;
@@ -25,6 +25,9 @@ public abstract class MixinItem_QualityAttributes {
 
         float modifier = QualityCombinedConfig.getDurabilityModifier(quality);
         int result = Math.max(Math.round(baseDamage * modifier), 1);
+        if (cir.getReturnValue() == result) {
+            return;
+        }
         cir.setReturnValue(result);
     }
 }

@@ -39,6 +39,9 @@ dependencies {
     implementation "com.github.MinecraftIsTooEasy:FishModLoader:3.4.2"
 
     implementation "com.github.MinecraftIsTooEasy:RustedIronCore:1.5.0"
+
+    // useful mods (disabled in dev runtime to avoid loom_mappings resolution issues)
+
     implementation "com.github.MinecraftIsTooEasy:Conditional-Mixin:0.6.4"
 
     implementation "com.github.MinecraftIsTooEasy:MITE-ITE:2.0.19"
@@ -46,8 +49,7 @@ dependencies {
     implementation "com.github.MinecraftIsTooEasy:NewShop:1.0.1"
     implementation "com.github.MinecraftIsTooEasy:Extreme:0.1.6.12"
     implementation "com.github.MinecraftIsTooEasy:BeyondExtreme:3.0.8"
-
-    // useful mods (disabled in dev runtime to avoid loom_mappings resolution issues)
+    implementation "com.github.MinecraftIsTooEasy:UncannyBaubles:1.0.3"
 
     implementation "com.github.MinecraftIsTooEasy:Gson:2.10.1"
     implementation "com.github.MinecraftIsTooEasy:FastUtil:8.5.12"

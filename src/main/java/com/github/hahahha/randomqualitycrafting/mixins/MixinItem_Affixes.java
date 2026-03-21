@@ -19,6 +19,9 @@ public class MixinItem_Affixes {
         if (!QualityCombinedConfig.isEnableAffixes()) return;
         int original = cir.getReturnValue();
         float multiplier = AffixHelper.applyEffectMultiplier(stack, EffectTypes.DURABILITY, 1.0f);
-        cir.setReturnValue(Math.round(original * multiplier));
+        if (Math.abs(multiplier - 1.0f) < 0.0001f) return;
+        int updated = Math.round(original * multiplier);
+        if (updated == original) return;
+        cir.setReturnValue(updated);
     }
 }

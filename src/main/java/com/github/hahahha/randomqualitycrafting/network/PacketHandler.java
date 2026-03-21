@@ -25,13 +25,19 @@ public class PacketHandler {
     }
 
     public static boolean handleOpenWorkbenchPacket(Packet100OpenWindow packet) {
+        if (packet == null) {
+            return false;
+        }
         if (packet.inventoryType != Packet100OpenWindow.TYPE_WORKBENCH) {
+            return false;
+        }
+        if (!RECAST_WINDOW_TITLE.equals(packet.windowTitle) && !REFINE_WINDOW_TITLE.equals(packet.windowTitle)) {
             return false;
         }
 
         Minecraft mc = Minecraft.getMinecraft();
-        if (mc.thePlayer == null) {
-            return true;
+        if (mc == null || mc.thePlayer == null) {
+            return false;
         }
 
         return openClientTable(mc, packet);

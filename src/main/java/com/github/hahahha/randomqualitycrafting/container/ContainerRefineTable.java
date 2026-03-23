@@ -26,7 +26,7 @@ public class ContainerRefineTable extends AbstractRqcTableContainer {
     protected boolean isValidTool(ItemStack stack) {
         if (stack == null) return false;
         Item item = stack.getItem();
-        return item.isDamageable() && item.hasQuality() && stack.getItemDamage() == 0 && AffixHelper.getTotalAffixLevel(stack) > 0;
+        return item.isDamageable() && item.hasQuality() && stack.getItemDamage() == 0;
     }
 
     @Override
@@ -47,7 +47,6 @@ public class ContainerRefineTable extends AbstractRqcTableContainer {
         return toolItem.isDamageable()
                 && toolItem.hasQuality()
                 && tool.getItemDamage() == 0
-                && AffixHelper.getTotalAffixLevel(tool) > 0
                 && QualityHelper.isMatchingMetalBlock(toolItem, material);
     }
 
@@ -68,13 +67,12 @@ public class ContainerRefineTable extends AbstractRqcTableContainer {
             return;
         }
 
-        int totalLevel = AffixHelper.getTotalAffixLevel(stack);
-        if (!QualityCombinedConfig.isEnableAffixes() || totalLevel <= 0) {
+        if (!QualityCombinedConfig.isEnableAffixes()) {
             AffixHelper.setAffixes(stack, null);
             return;
         }
 
-        List<AffixInstance> affixes = AffixHelper.generateRandomAffixesWithTotalLevel(stack, player.getRNG(), totalLevel);
+        List<AffixInstance> affixes = AffixHelper.generateRandomAffixes(stack, player.getRNG());
         AffixHelper.setAffixes(stack, affixes);
     }
 

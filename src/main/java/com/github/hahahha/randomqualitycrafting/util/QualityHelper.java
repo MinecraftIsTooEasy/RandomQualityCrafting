@@ -39,20 +39,22 @@ public class QualityHelper {
         Item item = stack.getItem();
         if (!item.hasQuality()) return;
 
-        double[] probs = QualityCombinedConfig.getProbabilities();
-        double totalProb = 0.0;
-        for (double p : probs) totalProb += p;
+        int[] weights = QualityCombinedConfig.getQualityWeights();
+        long totalWeight = 0L;
+        for (int weight : weights) {
+            totalWeight += Math.max(0, weight);
+        }
 
-        if (totalProb <= 0.0) {
+        if (totalWeight <= 0L) {
             stack.setQuality(EnumQuality.average);
             return;
         }
 
-        double r = RANDOM.nextDouble() * totalProb;
-        double cumulative = 0.0;
+        long r = (long) (RANDOM.nextDouble() * totalWeight);
+        long cumulative = 0L;
         int selectedOrdinal = 0;
-        for (int i = 0; i < probs.length; i++) {
-            cumulative += probs[i];
+        for (int i = 0; i < weights.length; i++) {
+            cumulative += Math.max(0, weights[i]);
             if (r < cumulative) {
                 selectedOrdinal = i;
                 break;

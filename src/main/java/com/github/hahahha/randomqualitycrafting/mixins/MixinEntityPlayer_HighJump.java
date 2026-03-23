@@ -19,64 +19,71 @@ public class MixinEntityPlayer_HighJump {
     @Unique
     private static final float MOTION_Y_PER_BLOCK = 0.16f;
     @Unique
-    private static final float JUMP_FALL_GRACE_BLOCKS = 1.0f;
+    private static final float JUMP_FALL_GRACE_BLOCKS = 0.0f;
     @Unique
     private static final float FALL_REDUCTION_OFFSET_BLOCKS = 1.0f;
     @Unique
-    private float highJumpFallBuffer = 0.0f;
+    private static final int JUMP_ARM_ZERO_FALL_TICKS = 2;
+
     @Unique
-    private float jumpFallGraceBuffer = 0.0f;
+    private boolean highJumpArmed = false;
     @Unique
-    private boolean highJumpLastOnGround = true;
+    private int airborneZeroFallTicks = 0;
 
     @Inject(method = "onLivingUpdate", at = @At("HEAD"))
-    private void syncHighJumpFallBuffer(CallbackInfo ci) {
+    private void syncHighJumpArmState(CallbackInfo ci) {
         EntityPlayer player = (EntityPlayer) (Object) this;
-        boolean onGroundNow = player.onGround;
-        boolean justLeftGround = this.highJumpLastOnGround && !onGroundNow;
-
         if (!QualityCombinedConfig.isEnableAffixes()) {
-            clearAllFallBuffers();
-            this.highJumpLastOnGround = onGroundNow;
+            resetHighJumpArmState();
             return;
         }
 
         float extraBlocks = AffixEffects.getArmorEffectBonus(player, 3, EffectTypes.HIGH_JUMP);
         if (extraBlocks <= 0.0f) {
-            clearAllFallBuffers();
-            this.highJumpLastOnGround = onGroundNow;
+            resetHighJumpArmState();
             return;
         }
 
-        if (justLeftGround && player.motionY > 0.0d) {
-            armHighJumpFallBuffer(extraBlocks);
-            armJumpFallGraceBuffer();
+        if (player.onGround) {
+            this.airborneZeroFallTicks = 0;
+            if (player.fallDistance <= 0.0f) {
+                this.highJumpArmed = false;
+            }
+            return;
         }
 
-        if (onGroundNow && !justLeftGround && player.fallDistance <= 0.0f) {
-            clearAllFallBuffers();
+        // Jump arcs usually stay at fallDistance==0 for multiple airborne ticks.
+        // Walking off edges tends to enter fallDistance>0 quickly.
+        if (player.fallDistance <= 0.0f && !this.highJumpArmed) {
+            this.airborneZeroFallTicks++;
+            if (this.airborneZeroFallTicks >= JUMP_ARM_ZERO_FALL_TICKS) {
+                this.highJumpArmed = true;
+            }
+            return;
         }
 
-        this.highJumpLastOnGround = onGroundNow;
+        if (player.fallDistance > 0.0f) {
+            this.airborneZeroFallTicks = 0;
+        }
     }
 
     @Inject(method = "jump", at = @At("TAIL"))
     private void applyHighJumpAffix(CallbackInfo ci) {
         EntityPlayer player = (EntityPlayer) (Object) this;
         if (!QualityCombinedConfig.isEnableAffixes()) {
-            clearAllFallBuffers();
+            resetHighJumpArmState();
             return;
         }
 
         float extraBlocks = AffixEffects.getArmorEffectBonus(player, 3, EffectTypes.HIGH_JUMP);
         if (extraBlocks <= 0.0f) {
-            clearAllFallBuffers();
+            resetHighJumpArmState();
             return;
         }
 
-        player.motionY += toMotionYBonus(extraBlocks);
-        armHighJumpFallBuffer(extraBlocks);
-        armJumpFallGraceBuffer();
+        player.motionY += extraBlocks * MOTION_Y_PER_BLOCK;
+        this.highJumpArmed = true;
+        this.airborneZeroFallTicks = 0;
     }
 
     @Inject(method = "attackEntityFrom(Lnet/minecraft/Damage;)Lnet/minecraft/EntityDamageResult;", at = @At("HEAD"))
@@ -86,80 +93,39 @@ public class MixinEntityPlayer_HighJump {
             return;
         }
         if (!QualityCombinedConfig.isEnableAffixes()) {
-            clearAllFallBuffers();
             return;
         }
         if (damage == null || damage.isNil() || damage.getAmount() <= 0.0f || !damage.isFallDamage()) {
             return;
         }
-
-        float reduction = consumeFallDamageReduction();
-        if (reduction <= 0.0f) {
-            reduction = computeFallbackFallReduction(player);
+        if (!this.highJumpArmed) {
+            return;
         }
+
+        float reduction = computeFallDamageReduction(player);
         if (reduction <= 0.0f) {
+            resetHighJumpArmState();
             return;
         }
 
         float reducedAmount = damage.getAmount() - reduction;
         if (reducedAmount <= 0.0f) {
             damage.setNil();
-            clearAllFallBuffers();
+            resetHighJumpArmState();
             return;
         }
         damage.setAmount(reducedAmount);
-        clearAllFallBuffers();
+        resetHighJumpArmState();
     }
 
     @Unique
-    private float toMotionYBonus(float extraBlocks) {
-        return extraBlocks * MOTION_Y_PER_BLOCK;
-    }
+    private float computeFallDamageReduction(EntityPlayer player) {
+        float extraBlocks = AffixEffects.getArmorEffectBonus(player, 3, EffectTypes.HIGH_JUMP);
+        if (extraBlocks <= 0.0f) {
+            return 0.0f;
+        }
 
-    @Unique
-    private float consumeHighJumpFallBuffer() {
-        float buffered = this.highJumpFallBuffer;
-        this.highJumpFallBuffer = 0.0f;
-        return buffered;
-    }
-
-    @Unique
-    private void armHighJumpFallBuffer(float extraBlocks) {
-        this.highJumpFallBuffer = Math.max(0.0f, extraBlocks);
-    }
-
-    @Unique
-    private void clearHighJumpFallBuffer() {
-        this.highJumpFallBuffer = 0.0f;
-    }
-
-    @Unique
-    private float consumeJumpFallGraceBuffer() {
-        float buffered = this.jumpFallGraceBuffer;
-        this.jumpFallGraceBuffer = 0.0f;
-        return buffered;
-    }
-
-    @Unique
-    private void armJumpFallGraceBuffer() {
-        this.jumpFallGraceBuffer = JUMP_FALL_GRACE_BLOCKS;
-    }
-
-    @Unique
-    private void clearJumpFallGraceBuffer() {
-        this.jumpFallGraceBuffer = 0.0f;
-    }
-
-    @Unique
-    private void clearAllFallBuffers() {
-        clearHighJumpFallBuffer();
-        clearJumpFallGraceBuffer();
-    }
-
-    @Unique
-    private float consumeFallDamageReduction() {
-        float bufferedBlocks = consumeHighJumpFallBuffer() + consumeJumpFallGraceBuffer();
-        bufferedBlocks -= FALL_REDUCTION_OFFSET_BLOCKS;
+        float bufferedBlocks = extraBlocks + JUMP_FALL_GRACE_BLOCKS/2 - FALL_REDUCTION_OFFSET_BLOCKS + 1.5f;
         if (bufferedBlocks <= 0.0f) {
             return 0.0f;
         }
@@ -168,15 +134,8 @@ public class MixinEntityPlayer_HighJump {
     }
 
     @Unique
-    private float computeFallbackFallReduction(EntityPlayer player) {
-        if (player == null) {
-            return 0.0f;
-        }
-        float extraBlocks = AffixEffects.getArmorEffectBonus(player, 3, EffectTypes.HIGH_JUMP);
-        float reductionBlocks = extraBlocks + JUMP_FALL_GRACE_BLOCKS - FALL_REDUCTION_OFFSET_BLOCKS;
-        if (reductionBlocks <= 0.0f) {
-            return 0.0f;
-        }
-        return reductionBlocks * 2.0f;
+    private void resetHighJumpArmState() {
+        this.highJumpArmed = false;
+        this.airborneZeroFallTicks = 0;
     }
 }

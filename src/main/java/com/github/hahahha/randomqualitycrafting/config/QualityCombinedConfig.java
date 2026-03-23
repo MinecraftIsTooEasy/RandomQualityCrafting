@@ -14,7 +14,7 @@ public class QualityCombinedConfig {
     private static QualityConfigData data = null;
 
     private static class QualityConfigData {
-        LinkedHashMap<String, Double> probabilities = new LinkedHashMap<>();
+        LinkedHashMap<String, Integer> weights = new LinkedHashMap<>();
         LinkedHashMap<String, QualityAttribute> attributes = new LinkedHashMap<>();
         boolean enableRecast = true;
         boolean enableITECompatibility = true;
@@ -52,17 +52,15 @@ public class QualityCombinedConfig {
         Gson gson = new Gson();
         QualityConfigData newData = new QualityConfigData();
 
-        if (root.has("probabilities") && root.get("probabilities").isJsonObject()) {
-            JsonObject probObj = root.getAsJsonObject("probabilities");
-            LinkedHashMap<String, Double> probMap = new LinkedHashMap<>();
-            for (Map.Entry<String, JsonElement> entry : probObj.entrySet()) {
-                try {
-                    probMap.put(entry.getKey(), entry.getValue().getAsDouble());
-                } catch (Exception ignored) {}
-            }
-            newData.probabilities = probMap.isEmpty() ? getDefaultProbabilities() : probMap;
+        if (root.has("weights") && root.get("weights").isJsonObject()) {
+            LinkedHashMap<String, Integer> weightMap = parseWeightMap(root.getAsJsonObject("weights"));
+            newData.weights = weightMap.isEmpty() ? getDefaultWeights() : weightMap;
+        } else if (root.has("probabilities") && root.get("probabilities").isJsonObject()) {
+            // Backward compatibility: convert old probability config to relative weights.
+            LinkedHashMap<String, Integer> weightMap = convertLegacyProbabilitiesToWeights(root.getAsJsonObject("probabilities"));
+            newData.weights = weightMap.isEmpty() ? getDefaultWeights() : weightMap;
         } else {
-            newData.probabilities = getDefaultProbabilities();
+            newData.weights = getDefaultWeights();
         }
 
         if (root.has("attributes") && root.get("attributes").isJsonObject()) {
@@ -132,17 +130,21 @@ public class QualityCombinedConfig {
         data = getDefaultData();
     }
 
-    public static LinkedHashMap<String, Double> getDefaultProbabilities() {
-        LinkedHashMap<String, Double> map = new LinkedHashMap<>();
-        map.put("wretched", 0.03);
-        map.put("poor",    0.12);
-        map.put("average", 0.65);
-        map.put("fine",    0.09);
-        map.put("excellent", 0.06);
-        map.put("superb",   0.03);
-        map.put("masterwork", 0.015);
-        map.put("legendary", 0.005);
+    public static LinkedHashMap<String, Integer> getDefaultWeights() {
+        LinkedHashMap<String, Integer> map = new LinkedHashMap<>();
+        map.put("wretched", 30);
+        map.put("poor", 120);
+        map.put("average", 650);
+        map.put("fine", 90);
+        map.put("excellent", 60);
+        map.put("superb", 30);
+        map.put("masterwork", 15);
+        map.put("legendary", 5);
         return map;
+    }
+
+    public static LinkedHashMap<String, Double> getDefaultProbabilities() {
+        return toProbabilityMap(getDefaultWeights());
     }
 
     public static LinkedHashMap<String, QualityAttribute> getDefaultAttributes() {
@@ -160,7 +162,7 @@ public class QualityCombinedConfig {
 
     private static QualityConfigData getDefaultData() {
         QualityConfigData defaultData = new QualityConfigData();
-        defaultData.probabilities = getDefaultProbabilities();
+        defaultData.weights = getDefaultWeights();
         defaultData.attributes = getDefaultAttributes();
         defaultData.enableRecast = true;
         defaultData.enableITECompatibility = true;
@@ -238,9 +240,29 @@ public class QualityCombinedConfig {
         if (data == null) loadDefault();
         EnumQuality[] qualities = EnumQuality.values();
         double[] array = new double[qualities.length];
+        long totalWeight = 0L;
         for (int i = 0; i < qualities.length; i++) {
             String key = qualities[i].name().toLowerCase();
-            array[i] = data.probabilities.getOrDefault(key, 0.0);
+            totalWeight += Math.max(0, data.weights.getOrDefault(key, 0));
+        }
+        if (totalWeight <= 0L) {
+            return array;
+        }
+        for (int i = 0; i < qualities.length; i++) {
+            String key = qualities[i].name().toLowerCase();
+            int weight = Math.max(0, data.weights.getOrDefault(key, 0));
+            array[i] = (double) weight / (double) totalWeight;
+        }
+        return array;
+    }
+
+    public static int[] getQualityWeights() {
+        if (data == null) loadDefault();
+        EnumQuality[] qualities = EnumQuality.values();
+        int[] array = new int[qualities.length];
+        for (int i = 0; i < qualities.length; i++) {
+            String key = qualities[i].name().toLowerCase();
+            array[i] = Math.max(0, data.weights.getOrDefault(key, 0));
         }
         return array;
     }
@@ -295,6 +317,66 @@ public class QualityCombinedConfig {
             default:
                 return 0;
         }
+    }
+
+    private static LinkedHashMap<String, Integer> parseWeightMap(JsonObject weightObj) {
+        LinkedHashMap<String, Integer> weightMap = new LinkedHashMap<>();
+        if (weightObj == null) {
+            return weightMap;
+        }
+        for (Map.Entry<String, JsonElement> entry : weightObj.entrySet()) {
+            try {
+                double raw = entry.getValue().getAsDouble();
+                int weight;
+                if (raw <= 0.0d) {
+                    weight = 0;
+                } else if (raw < 1.0d) {
+                    // Gracefully accept decimal inputs (legacy percentage style).
+                    weight = Math.max(1, (int) Math.round(raw * 10000.0d));
+                } else {
+                    weight = (int) Math.round(raw);
+                }
+                weight = Math.max(0, weight);
+                weightMap.put(entry.getKey(), weight);
+            } catch (Exception ignored) {}
+        }
+        return weightMap;
+    }
+
+    private static LinkedHashMap<String, Integer> convertLegacyProbabilitiesToWeights(JsonObject probObj) {
+        LinkedHashMap<String, Integer> weightMap = new LinkedHashMap<>();
+        if (probObj == null) {
+            return weightMap;
+        }
+        for (Map.Entry<String, JsonElement> entry : probObj.entrySet()) {
+            try {
+                double probability = Math.max(0.0d, entry.getValue().getAsDouble());
+                int weight = (int) Math.round(probability * 10000.0d);
+                if (probability > 0.0d && weight <= 0) {
+                    weight = 1;
+                }
+                weightMap.put(entry.getKey(), Math.max(0, weight));
+            } catch (Exception ignored) {}
+        }
+        return weightMap;
+    }
+
+    private static LinkedHashMap<String, Double> toProbabilityMap(LinkedHashMap<String, Integer> weights) {
+        LinkedHashMap<String, Double> map = new LinkedHashMap<>();
+        long total = 0L;
+        if (weights != null) {
+            for (Integer value : weights.values()) {
+                total += Math.max(0, value == null ? 0 : value);
+            }
+        }
+        if (weights == null || weights.isEmpty() || total <= 0L) {
+            return map;
+        }
+        for (Map.Entry<String, Integer> entry : weights.entrySet()) {
+            int weight = Math.max(0, entry.getValue() == null ? 0 : entry.getValue());
+            map.put(entry.getKey(), (double) weight / (double) total);
+        }
+        return map;
     }
 
     private static String normalizeName(String value) {

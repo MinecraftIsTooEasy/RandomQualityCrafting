@@ -6,11 +6,13 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import net.minecraft.EnumQuality;
 
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -22,7 +24,30 @@ public final class RQCConfigIO {
     public static synchronized void loadRuntimeConfig() {
         JsonObject root = readRootOrCreate();
         QualityCombinedConfig.loadFromJson(root);
+        migrateLegacyProbabilitiesToWeights(root);
         AffixConfig.loadFromJson(root);
+    }
+
+    private static void migrateLegacyProbabilitiesToWeights(JsonObject root) {
+        if (root == null || root.has("weights")) {
+            return;
+        }
+        if (!root.has("probabilities") || !root.get("probabilities").isJsonObject()) {
+            return;
+        }
+
+        int[] weights = QualityCombinedConfig.getQualityWeights();
+        LinkedHashMap<String, Integer> weightMap = new LinkedHashMap<>();
+        EnumQuality[] qualities = EnumQuality.values();
+        int len = Math.min(qualities.length, weights.length);
+        for (int i = 0; i < len; i++) {
+            weightMap.put(qualities[i].name().toLowerCase(), Math.max(0, weights[i]));
+        }
+
+        Gson gson = new Gson();
+        root.remove("probabilities");
+        root.add("weights", gson.toJsonTree(weightMap));
+        writeRoot(root);
     }
 
     public static synchronized JsonObject readRootOrCreate() {
@@ -84,7 +109,7 @@ public final class RQCConfigIO {
         JsonObject root = new JsonObject();
         Gson gson = new Gson();
 
-        root.add("probabilities", gson.toJsonTree(QualityCombinedConfig.getDefaultProbabilities()));
+        root.add("weights", gson.toJsonTree(QualityCombinedConfig.getDefaultWeights()));
         root.add("attributes", gson.toJsonTree(QualityCombinedConfig.getDefaultAttributes()));
         root.addProperty("enableRecast", true);
         root.addProperty("enableITECompatibility", true);
@@ -102,7 +127,7 @@ public final class RQCConfigIO {
 
     public static void writeQualitySection(
             JsonObject root,
-            Map<String, Double> probabilities,
+            Map<String, Integer> weights,
             Map<String, QualityCombinedConfig.QualityAttribute> attributes,
             boolean enableRecast,
             boolean enableITECompatibility,
@@ -112,7 +137,8 @@ public final class RQCConfigIO {
             boolean affixWeightedRandom
     ) {
         Gson gson = new Gson();
-        root.add("probabilities", gson.toJsonTree(probabilities));
+        root.remove("probabilities");
+        root.add("weights", gson.toJsonTree(weights));
         root.add("attributes", gson.toJsonTree(attributes));
         root.addProperty("enableRecast", enableRecast);
         root.addProperty("enableITECompatibility", enableITECompatibility);

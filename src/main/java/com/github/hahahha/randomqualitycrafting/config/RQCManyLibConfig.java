@@ -148,12 +148,12 @@ public final class RQCManyLibConfig {
             for (EnumQuality quality : QUALITIES) {
                 String key = quality.name().toLowerCase();
 
-                Object probability = ofDouble.invoke(
+                Object probability = ofInteger.invoke(
                         null,
                         "probabilities." + key,
-                        0.0d,
-                        0.0d,
-                        1.0d
+                        0,
+                        0,
+                        100000
                 );
                 probabilityConfigs.put(key, probability);
                 allConfigs.add(probability);
@@ -325,7 +325,7 @@ public final class RQCManyLibConfig {
         integerSet.invoke(cfgAffixCountMax, QualityCombinedConfig.getAffixCountMax());
         booleanSet.invoke(cfgAffixWeightedRandom, QualityCombinedConfig.isAffixWeightedRandom());
 
-        double[] probabilities = QualityCombinedConfig.getProbabilities();
+        int[] qualityWeights = QualityCombinedConfig.getQualityWeights();
         for (int i = 0; i < QUALITIES.length; i++) {
             String key = QUALITIES[i].name().toLowerCase();
             Object probability = probabilityConfigs.get(key);
@@ -333,7 +333,7 @@ public final class RQCManyLibConfig {
             Object totalAffixLevel = totalAffixLevelConfigs.get(key);
 
             if (probability != null) {
-                doubleSet.invoke(probability, clampDouble(probabilities[i], 0.0d, 1.0d));
+                integerSet.invoke(probability, clampInt(qualityWeights[i], 0, 100000));
             }
             if (durability != null) {
                 doubleSet.invoke(
@@ -415,7 +415,7 @@ public final class RQCManyLibConfig {
         }
         boolean affixWeightedRandom = asBoolean(booleanGet.invoke(cfgAffixWeightedRandom), QualityCombinedConfig.isAffixWeightedRandom());
 
-        LinkedHashMap<String, Double> probabilities = new LinkedHashMap<>();
+        LinkedHashMap<String, Integer> qualityWeights = new LinkedHashMap<>();
         LinkedHashMap<String, QualityCombinedConfig.QualityAttribute> attributes = new LinkedHashMap<>();
 
         for (EnumQuality quality : QUALITIES) {
@@ -425,11 +425,11 @@ public final class RQCManyLibConfig {
             Object durabilityConfig = durabilityConfigs.get(key);
             Object totalAffixLevelConfig = totalAffixLevelConfigs.get(key);
 
-            double probability = clampDouble(asDouble(doubleGet.invoke(probabilityConfig), 0.0d), 0.0d, 1.0d);
+            int qualityWeight = clampInt(asInt(integerGet.invoke(probabilityConfig), 0), 0, 100000);
             double durability = clampDouble(asDouble(doubleGet.invoke(durabilityConfig), 1.0d), 0.1d, 10.0d);
             int totalAffixLevel = clampInt(asInt(integerGet.invoke(totalAffixLevelConfig), 0), 0, 64);
 
-            probabilities.put(key, probability);
+            qualityWeights.put(key, qualityWeight);
             attributes.put(key, new QualityCombinedConfig.QualityAttribute((float) durability, totalAffixLevel));
         }
 
@@ -471,7 +471,7 @@ public final class RQCManyLibConfig {
         JsonObject root = RQCConfigIO.readRootOrCreate();
         RQCConfigIO.writeQualitySection(
                 root,
-                probabilities,
+                qualityWeights,
                 attributes,
                 enableRecast,
                 enableITECompatibility,

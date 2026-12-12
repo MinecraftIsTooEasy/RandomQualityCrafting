@@ -6,12 +6,13 @@ import com.github.hahahha.randomqualitycrafting.RandomQualityCrafting;
 import com.github.hahahha.randomqualitycrafting.config.QualityCombinedConfig;
 import moddedmite.rustedironcore.api.event.events.PlayerLoggedInEvent;
 import moddedmite.rustedironcore.api.event.listener.IPlayerEventListener;
+import net.minecraft.ChatMessageComponent;
 import net.minecraft.EnumChatFormatting;
 import net.minecraft.EnumQuality;
 import net.minecraft.ServerPlayer;
-import net.minecraft.StatCollector;
 
 import java.util.Map;
+import java.util.Locale;
 
 public class LoginMessageListener implements IPlayerEventListener {
 
@@ -20,7 +21,7 @@ public class LoginMessageListener implements IPlayerEventListener {
         ServerPlayer player = event.player();
         double expectedMultiplier = calculateExpectedDurabilityMultiplier();
 
-        String iteStatus;
+        ChatMessageComponent iteStatus;
         if (Compatibility.HAS_ITE) {
             iteStatus = QualityCombinedConfig.isITECompatibilityEnabled()
                     ? coloredState("randomqualitycrafting.state.enabled", EnumChatFormatting.DARK_GREEN)
@@ -29,22 +30,22 @@ public class LoginMessageListener implements IPlayerEventListener {
             iteStatus = coloredState("randomqualitycrafting.state.not_installed", EnumChatFormatting.GRAY);
         }
 
-        String affixStatus = QualityCombinedConfig.isEnableAffixes()
+        ChatMessageComponent affixStatus = QualityCombinedConfig.isEnableAffixes()
                 ? coloredState("randomqualitycrafting.state.enabled", EnumChatFormatting.DARK_GREEN)
                 : coloredState("randomqualitycrafting.state.disabled", EnumChatFormatting.DARK_RED);
-        String recastStatus = FeatureGate.isRecastEnabled()
+        ChatMessageComponent recastStatus = FeatureGate.isRecastEnabled()
                 ? coloredState("randomqualitycrafting.state.enabled", EnumChatFormatting.DARK_GREEN)
                 : coloredState("randomqualitycrafting.state.disabled", EnumChatFormatting.DARK_RED);
 
-        String loginMsg = StatCollector.translateToLocalFormatted(
+        ChatMessageComponent loginMsg = ChatMessageComponent.createFromTranslationWithSubstitutions(
                 "randomqualitycrafting.loginMessage",
-                RandomQualityCrafting.MOD_VERSION,
-                String.format("%.2f", expectedMultiplier),
+                RandomQualityCrafting.getModVersion(),
+                String.format(Locale.ROOT, "%.2f", expectedMultiplier),
                 iteStatus,
                 affixStatus,
                 recastStatus
         );
-        player.addChatMessage(loginMsg);
+        player.sendChatToPlayer(loginMsg);
     }
 
     private double calculateExpectedDurabilityMultiplier() {
@@ -87,7 +88,9 @@ public class LoginMessageListener implements IPlayerEventListener {
         return sum / totalProb;
     }
 
-    private String coloredState(String key, EnumChatFormatting color) {
-        return color + StatCollector.translateToLocal(key) + EnumChatFormatting.RESET;
+    private ChatMessageComponent coloredState(String key, EnumChatFormatting color) {
+        ChatMessageComponent component = ChatMessageComponent.createFromTranslationKey(key).setColor(color);
+        component.appendComponent(ChatMessageComponent.createFromText(EnumChatFormatting.RESET.toString()));
+        return component;
     }
 }

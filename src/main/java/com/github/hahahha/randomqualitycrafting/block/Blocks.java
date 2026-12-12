@@ -2,7 +2,12 @@ package com.github.hahahha.randomqualitycrafting.block;
 
 import com.github.hahahha.randomqualitycrafting.FeatureGate;
 import com.github.hahahha.randomqualitycrafting.RandomQualityCrafting;
-import net.minecraft.*;
+import net.minecraft.Block;
+import net.minecraft.CreativeTabs;
+import net.minecraft.Item;
+import net.minecraft.ItemBlock;
+import net.minecraft.ItemStack;
+import net.minecraft.Material;
 import net.xiaoyu233.fml.reload.event.ItemRegistryEvent;
 import net.xiaoyu233.fml.reload.event.RecipeRegistryEvent;
 import net.xiaoyu233.fml.reload.utils.IdUtil;
@@ -11,8 +16,8 @@ public final class Blocks {
     private static final String RECAST_TABLE_ID = "recastTable";
     private static final String REFINE_TABLE_ID = "refineTable";
 
-    public static final Block RECAST_TABLE = new BlockRecastTable(getNextBlockID(), Material.anvil);
-    public static final Block REFINE_TABLE = new BlockRefineTable(getNextBlockID(), Material.anvil);
+    public static final Block RECAST_TABLE = new BlockRecastTable(getNextBlockID(), Material.iron);
+    public static final Block REFINE_TABLE = new BlockRefineTable(getNextBlockID(), Material.iron);
 
     private static final RegistryEntry[] REGISTRY_ENTRIES = new RegistryEntry[]{
             new RegistryEntry(RECAST_TABLE_ID, RECAST_TABLE),
@@ -39,7 +44,7 @@ public final class Blocks {
         }
 
         event.registerShapedRecipe(new ItemStack(RECAST_TABLE), true,
-                "III", "I I", "III",
+                "III", " I ", "III",
                 'I', Item.ingotIron);
 
         event.registerShapedRecipe(new ItemStack(REFINE_TABLE), true,

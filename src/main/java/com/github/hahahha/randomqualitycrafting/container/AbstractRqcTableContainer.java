@@ -1,7 +1,17 @@
 package com.github.hahahha.randomqualitycrafting.container;
 
 import com.github.hahahha.randomqualitycrafting.FeatureGate;
-import net.minecraft.*;
+import net.minecraft.Container;
+import net.minecraft.EntityPlayer;
+import net.minecraft.IInventory;
+import net.minecraft.InventoryCraftResult;
+import net.minecraft.InventoryPlayer;
+import net.minecraft.ItemStack;
+import net.minecraft.NBTTagCompound;
+import net.minecraft.Packet103SetSlot;
+import net.minecraft.ServerPlayer;
+import net.minecraft.Slot;
+import net.minecraft.World;
 
 public abstract class AbstractRqcTableContainer extends Container {
     protected static final int SLOT_TOOL = 0;
@@ -225,7 +235,7 @@ public abstract class AbstractRqcTableContainer extends Container {
     private void finishTakeResult(EntityPlayer player) {
         consumeInputsAfterSuccess();
         updateOutput();
-        this.worldObj.playSoundEffect(player.posX, player.posY, player.posZ, "random.anvil_use", 1.0f, 1.0f);
+        this.worldObj.playSoundEffect(player.posX, player.posY, player.posZ, "random.click", 1.0f, 1.0f);
         detectAndSendChanges();
     }
 

@@ -5,7 +5,12 @@ import net.minecraft.EntityItem;
 import net.minecraft.ItemStack;
 import net.minecraft.World;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Random;
+import java.util.Set;
 
 public final class DropCloneUtil {
     private DropCloneUtil() {}

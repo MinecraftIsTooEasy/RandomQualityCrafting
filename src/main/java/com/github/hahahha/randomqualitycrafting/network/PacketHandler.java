@@ -1,12 +1,10 @@
 package com.github.hahahha.randomqualitycrafting.network;
 
+import net.minecraft.*;
 import com.github.hahahha.randomqualitycrafting.container.ContainerRecastTable;
 import com.github.hahahha.randomqualitycrafting.container.ContainerRefineTable;
 import com.github.hahahha.randomqualitycrafting.gui.GuiRecastTable;
 import com.github.hahahha.randomqualitycrafting.gui.GuiRefineTable;
-import net.minecraft.Minecraft;
-import net.minecraft.Packet100OpenWindow;
-import net.minecraft.ServerPlayer;
 
 public class PacketHandler {
     public static final String RECAST_WINDOW_TITLE = "RQC.RecastTable";

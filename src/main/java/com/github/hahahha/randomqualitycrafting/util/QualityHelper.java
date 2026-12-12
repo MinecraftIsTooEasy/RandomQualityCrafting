@@ -107,7 +107,4 @@ public class QualityHelper {
         return blockMaterial != null && blockMaterial == toolMaterial;
     }
 
-    // 注：以下方法已删除（铁砧重铸相关）
-    // public static boolean canRepairOnAnvil(Material anvilMaterial, Material toolMaterial) { ... }
-    // public static Material getAnvilMaterial(World world, int x, int y, int z) { ... }
 }

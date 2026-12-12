@@ -1,11 +1,11 @@
 package com.github.hahahha.randomqualitycrafting.mixins;
 
 import com.github.hahahha.randomqualitycrafting.Constants;
+import com.github.hahahha.randomqualitycrafting.api.IMiningSpeedCache;
+import com.github.hahahha.randomqualitycrafting.api.ISwiftnessDirty;
 import com.github.hahahha.randomqualitycrafting.affix.AffixEffects;
 import com.github.hahahha.randomqualitycrafting.affix.AffixHelper;
 import com.github.hahahha.randomqualitycrafting.affix.EffectTypes;
-import com.github.hahahha.randomqualitycrafting.api.IMiningSpeedCache;
-import com.github.hahahha.randomqualitycrafting.api.ISwiftnessDirty;
 import com.github.hahahha.randomqualitycrafting.config.QualityCombinedConfig;
 import net.minecraft.*;
 import org.spongepowered.asm.mixin.Mixin;

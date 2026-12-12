@@ -20,6 +20,8 @@
     "MixinEntityPlayer_EnvironmentImmunity",
     "MixinEntityPlayer_WeaponAffixes",
     "MixinEntityLivingBase_PlunderAffix",
+    "MixinEntity_PlunderAffixDropHook",
+    "MixinWorld_PlunderAffixSpawnHook",
     "MixinEntityPlayer_DodgeAffix",
     "MixinEntityPlayer_HighJump",
     "MixinEntityPlayer_Swiftness",

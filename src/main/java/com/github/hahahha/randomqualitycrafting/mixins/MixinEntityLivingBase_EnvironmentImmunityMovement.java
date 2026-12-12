@@ -1,9 +1,9 @@
 package com.github.hahahha.randomqualitycrafting.mixins;
 
-import com.github.hahahha.randomqualitycrafting.util.EnvironmentImmunityUtil;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.github.hahahha.randomqualitycrafting.util.EnvironmentImmunityUtil;
 import net.minecraft.Block;
 import net.minecraft.EntityLivingBase;
 import net.minecraft.Material;

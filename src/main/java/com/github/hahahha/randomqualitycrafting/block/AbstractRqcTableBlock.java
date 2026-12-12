@@ -2,7 +2,19 @@ package com.github.hahahha.randomqualitycrafting.block;
 
 import com.github.hahahha.randomqualitycrafting.FeatureGate;
 import com.github.hahahha.randomqualitycrafting.util.WindowIdAllocator;
-import net.minecraft.*;
+import net.minecraft.Block;
+import net.minecraft.BlockDirectional;
+import net.minecraft.BlockConstants;
+import net.minecraft.Container;
+import net.minecraft.CreativeTabs;
+import net.minecraft.EntityPlayer;
+import net.minecraft.EnumDirection;
+import net.minecraft.EnumFace;
+import net.minecraft.Icon;
+import net.minecraft.IconRegister;
+import net.minecraft.Material;
+import net.minecraft.ServerPlayer;
+import net.minecraft.World;
 
 public abstract class AbstractRqcTableBlock extends BlockDirectional {
     private Icon iconTop;

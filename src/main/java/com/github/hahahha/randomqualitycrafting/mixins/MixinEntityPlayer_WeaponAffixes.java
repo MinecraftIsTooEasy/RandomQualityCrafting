@@ -5,7 +5,12 @@ import com.github.hahahha.randomqualitycrafting.affix.EffectTypes;
 import com.github.hahahha.randomqualitycrafting.config.QualityCombinedConfig;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import net.minecraft.*;
+import net.minecraft.Damage;
+import net.minecraft.DamageSource;
+import net.minecraft.Entity;
+import net.minecraft.EntityDamageResult;
+import net.minecraft.EntityLivingBase;
+import net.minecraft.EntityPlayer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 

@@ -1,12 +1,11 @@
 package com.github.hahahha.randomqualitycrafting.mixins;
 
-import com.github.hahahha.randomqualitycrafting.network.PacketHandler;
-import net.minecraft.NetClientHandler;
-import net.minecraft.Packet100OpenWindow;
+import net.minecraft.*;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import com.github.hahahha.randomqualitycrafting.network.PacketHandler;
 
 @Mixin(value = NetClientHandler.class, priority = 800)
 public class MixinNetClientHandler {

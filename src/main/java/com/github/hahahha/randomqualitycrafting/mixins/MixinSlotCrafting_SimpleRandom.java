@@ -2,10 +2,7 @@ package com.github.hahahha.randomqualitycrafting.mixins;
 
 import com.github.hahahha.randomqualitycrafting.FeatureGate;
 import com.github.hahahha.randomqualitycrafting.util.QualityHelper;
-import net.minecraft.CraftingResult;
-import net.minecraft.EntityPlayer;
-import net.minecraft.ItemStack;
-import net.minecraft.SlotCrafting;
+import net.minecraft.*;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;

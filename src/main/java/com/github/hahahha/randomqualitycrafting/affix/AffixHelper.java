@@ -1,6 +1,7 @@
 package com.github.hahahha.randomqualitycrafting.affix;
 
 import com.github.hahahha.randomqualitycrafting.config.QualityCombinedConfig;
+import com.github.hahahha.randomqualitycrafting.api.AffixPoolApi;
 import moddedmite.rustedironcore.random.IntegerWeightedEntry;
 import moddedmite.rustedironcore.random.RandomUtil;
 import net.minecraft.EnumQuality;
@@ -65,7 +66,8 @@ public class AffixHelper {
         }
         net.minecraft.Item item = stack.getItem();
         for (Affix affix : AffixConfig.getInstance().getAllAffixes()) {
-            if (isApplicable(affix, item)) {
+            if (isApplicable(affix, item)
+                    || AffixPoolApi.hasAffixForItem(item, affix.getId())) {
                 applicable.add(affix);
             }
         }
@@ -73,14 +75,35 @@ public class AffixHelper {
     }
 
     private static boolean isApplicable(Affix affix, net.minecraft.Item item) {
-        boolean isArmor = item instanceof net.minecraft.ItemArmor;
-        boolean isPickaxe = item instanceof net.minecraft.ItemPickaxe;
+        boolean isArmor = item instanceof net.minecraft.ItemArmor
+                || AffixPoolApi.isInPool(item, AffixPoolApi.ARMOR)
+                || AffixPoolApi.isInPool(item, AffixPoolApi.HELMET)
+                || AffixPoolApi.isInPool(item, AffixPoolApi.CHEST)
+                || AffixPoolApi.isInPool(item, AffixPoolApi.LEGGINGS)
+                || AffixPoolApi.isInPool(item, AffixPoolApi.BOOTS);
+        boolean isPickaxe = item instanceof net.minecraft.ItemPickaxe
+                || AffixPoolApi.isInPool(item, AffixPoolApi.PICKAXE);
         boolean isAxe = item instanceof net.minecraft.ItemAxe;
         boolean isShovel = item instanceof net.minecraft.ItemShovel;
-        boolean isHelmet = isArmor && ((net.minecraft.ItemArmor) item).armorType == 0;
-        boolean isBoots = isArmor && ((net.minecraft.ItemArmor) item).armorType == 3;
-        boolean isLeggings = isArmor && ((net.minecraft.ItemArmor) item).armorType == 2;
-        boolean isChest = isArmor && ((net.minecraft.ItemArmor) item).armorType == 1;
+        boolean isHelmet = (item instanceof net.minecraft.ItemArmor
+                && ((net.minecraft.ItemArmor) item).armorType == 0)
+                || AffixPoolApi.isInPool(item, AffixPoolApi.HELMET);
+        boolean isBoots = (item instanceof net.minecraft.ItemArmor
+                && ((net.minecraft.ItemArmor) item).armorType == 3)
+                || AffixPoolApi.isInPool(item, AffixPoolApi.BOOTS);
+        boolean isLeggings = (item instanceof net.minecraft.ItemArmor
+                && ((net.minecraft.ItemArmor) item).armorType == 2)
+                || AffixPoolApi.isInPool(item, AffixPoolApi.LEGGINGS);
+        boolean isChest = (item instanceof net.minecraft.ItemArmor
+                && ((net.minecraft.ItemArmor) item).armorType == 1)
+                || AffixPoolApi.isInPool(item, AffixPoolApi.CHEST);
+        boolean isTool = AffixPoolApi.isInPool(item, AffixPoolApi.TOOL)
+                || AffixPoolApi.isInPool(item, AffixPoolApi.PICKAXE)
+                || item instanceof net.minecraft.ItemPickaxe
+                || item instanceof net.minecraft.ItemShovel
+                || item instanceof net.minecraft.ItemAxe
+                || item instanceof net.minecraft.ItemHatchet
+                || item instanceof net.minecraft.ItemMattock;
         if ("swiftness".equals(affix.getId())) {
             return isBoots;
         }
@@ -94,7 +117,8 @@ public class AffixHelper {
             return isHelmet;
         }
         if ("prosperity".equals(affix.getId())) {
-            return isPickaxe || isAxe || isShovel;
+            return isPickaxe || isAxe || isShovel
+                    || AffixPoolApi.isInPool(item, AffixPoolApi.TOOL);
         }
         if ("midas_touch".equals(affix.getId()) || "area_mining".equals(affix.getId())) {
             return isPickaxe;
@@ -105,19 +129,15 @@ public class AffixHelper {
 
         String type = affix.getType();
         if ("universal".equals(type)) return true;
-        boolean isWeapon = item instanceof net.minecraft.ItemSword ||
+        boolean isWeapon = AffixPoolApi.isInPool(item, AffixPoolApi.WEAPON) ||
+                item instanceof net.minecraft.ItemSword ||
                 item instanceof net.minecraft.ItemDagger ||
                 item instanceof net.minecraft.ItemWarHammer ||
                 item instanceof net.minecraft.ItemBattleAxe;
-        boolean isTool = item instanceof net.minecraft.ItemPickaxe ||
-                item instanceof net.minecraft.ItemShovel ||
-                item instanceof net.minecraft.ItemAxe ||
-                item instanceof net.minecraft.ItemHatchet ||
-                item instanceof net.minecraft.ItemMattock;
         if ("weapon".equals(type) && isWeapon) return true;
         if ("tool".equals(type) && isTool) return true;
         if ("pickaxe".equals(type) && isPickaxe) return true;
-        if ("armor".equals(type) && isArmor) return true;
+        if ("armor".equals(type) && (isArmor || AffixPoolApi.isInPool(item, AffixPoolApi.ARMOR))) return true;
         if ("helmet".equals(type) && isHelmet) return true;
         if ("boots".equals(type) && isBoots) return true;
         if ("leggings".equals(type) && isLeggings) return true;

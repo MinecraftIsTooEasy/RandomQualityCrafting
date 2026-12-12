@@ -19,7 +19,7 @@ public class QualityHelper {
         for (int i = 0; i < Item.itemsList.length; i++) {
             Item item = Item.itemsList[i];
             if (item == null) continue;
-            if (item instanceof ItemIngot) {
+            if (item instanceof ItemIngot && !(item instanceof ItemNugget)) {
                 Material mat = item.getMaterialForRepairs();
                 if (mat != null && !INGOT_CACHE.containsKey(mat)) {
                     INGOT_CACHE.put(mat, item);
@@ -81,10 +81,11 @@ public class QualityHelper {
 
     public static boolean isMatchingIngot(Item toolItem, ItemStack ingotStack) {
         if (toolItem == null || ingotStack == null) return false;
-        if (!(ingotStack.getItem() instanceof ItemIngot)) return false;
+        Item materialItem = ingotStack.getItem();
+        if (!(materialItem instanceof ItemIngot) || materialItem instanceof ItemNugget) return false;
         Material toolMaterial = getItemMaterial(toolItem);
         if (toolMaterial == null) return false;
-        Material ingotMaterial = ingotStack.getItem().getMaterialForRepairs();
+        Material ingotMaterial = materialItem.getMaterialForRepairs();
         return ingotMaterial != null && toolMaterial == ingotMaterial;
     }
 

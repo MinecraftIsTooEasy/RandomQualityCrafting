@@ -30,6 +30,12 @@ public class MixinWorld_PlunderAffixSpawnHook {
             return;
         }
 
+        EntityItem dropped = (EntityItem) entity;
+        if (dropped.dropped_by_player) {
+            PlunderDropRuntimeContext.markPlayerDropped(dropped.getEntityItem());
+            return;
+        }
+
         PlunderDropRuntimeContext.PlunderContext context = PlunderDropRuntimeContext.get();
         if (context == null || context.victim == null || PlunderDropRuntimeContext.isDuplicating()) {
             return;
@@ -40,9 +46,11 @@ public class MixinWorld_PlunderAffixSpawnHook {
             return;
         }
 
-        EntityItem dropped = (EntityItem) entity;
         ItemStack stack = dropped.getEntityItem();
         if (stack == null || stack.stackSize <= 0) {
+            return;
+        }
+        if (PlunderDropRuntimeContext.isPlayerDropped(stack)) {
             return;
         }
         if (QualityCombinedConfig.isPlunderDropBlacklisted(stack)) {

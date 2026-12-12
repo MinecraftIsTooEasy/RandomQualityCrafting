@@ -55,6 +55,9 @@ public class MixinEntity_PlunderAffixDropHook {
             if (extraDrop == null || extraDrop.stackSize <= 0) {
                 return;
             }
+            if (PlunderDropRuntimeContext.isPlayerDropped(extraDrop)) {
+                return;
+            }
             if (QualityCombinedConfig.isPlunderDropBlacklisted(extraDrop)) {
                 return;
             }

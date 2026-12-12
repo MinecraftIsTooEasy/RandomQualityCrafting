@@ -2,6 +2,8 @@ package com.github.hahahha.randomqualitycrafting.util;
 
 import net.minecraft.Entity;
 import net.minecraft.EntityLivingBase;
+import net.minecraft.ItemStack;
+import net.minecraft.NBTTagCompound;
 import java.util.Random;
 
 public final class PlunderDropRuntimeContext {
@@ -13,6 +15,7 @@ public final class PlunderDropRuntimeContext {
     private static final ThreadLocal<PlunderContext> CONTEXT = new ThreadLocal<>();
     private static final ThreadLocal<Boolean> DUPLICATING = new ThreadLocal<>();
     private static final ThreadLocal<Entity> CURRENT_DROPPER = new ThreadLocal<>();
+    private static final String PLAYER_DROPPED_TAG = "rqc_player_dropped";
 
     public static void set(EntityLivingBase victim, float chance, Random random) {
         if (victim == null || chance <= 0.0f) {
@@ -73,6 +76,22 @@ public final class PlunderDropRuntimeContext {
 
     public static void clearCurrentDropper() {
         CURRENT_DROPPER.remove();
+    }
+
+    public static void markPlayerDropped(ItemStack stack) {
+        if (stack == null) {
+            return;
+        }
+        if (stack.stackTagCompound == null) {
+            stack.setTagCompound(new NBTTagCompound());
+        }
+        stack.stackTagCompound.setBoolean(PLAYER_DROPPED_TAG, true);
+    }
+
+    public static boolean isPlayerDropped(ItemStack stack) {
+        return stack != null
+                && stack.stackTagCompound != null
+                && stack.stackTagCompound.getBoolean(PLAYER_DROPPED_TAG);
     }
 
     private static boolean isExpired(PlunderContext context) {

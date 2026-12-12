@@ -2,16 +2,15 @@ package com.github.hahahha.randomqualitycrafting.util;
 
 import net.minecraft.World;
 
-import java.util.Collections;
 import java.util.Map;
-import java.util.Set;
 import java.util.WeakHashMap;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.Collections;
 
 public final class PlacedBlockTracker {
+    private static final String DATA_NAME = "randomqualitycrafting_placed_blocks";
 
-    private static final Map<World, Set<Long>> PLAYER_PLACED_BY_WORLD =
-            Collections.synchronizedMap(new WeakHashMap<World, Set<Long>>());
+    private static final Map<World, PlacedBlockSavedData> DATA_BY_WORLD =
+            Collections.synchronizedMap(new WeakHashMap<World, PlacedBlockSavedData>());
 
     private PlacedBlockTracker() {
     }
@@ -20,31 +19,38 @@ public final class PlacedBlockTracker {
         if (world == null || world.isRemote) {
             return;
         }
-        getSet(world).add(packPos(x, y, z));
+        getData(world).add(packPos(x, y, z));
     }
 
     public static void unmarkPlaced(World world, int x, int y, int z) {
         if (world == null || world.isRemote) {
             return;
         }
-        getSet(world).remove(packPos(x, y, z));
+        getData(world).remove(packPos(x, y, z));
     }
 
     public static boolean isPlayerPlaced(World world, int x, int y, int z) {
         if (world == null || world.isRemote) {
             return false;
         }
-        return getSet(world).contains(packPos(x, y, z));
+        return getData(world).contains(packPos(x, y, z));
     }
 
-    private static Set<Long> getSet(World world) {
-        synchronized (PLAYER_PLACED_BY_WORLD) {
-            Set<Long> set = PLAYER_PLACED_BY_WORLD.get(world);
-            if (set == null) {
-                set = Collections.newSetFromMap(new ConcurrentHashMap<Long, Boolean>());
-                PLAYER_PLACED_BY_WORLD.put(world, set);
+    private static PlacedBlockSavedData getData(World world) {
+        synchronized (DATA_BY_WORLD) {
+            PlacedBlockSavedData data = DATA_BY_WORLD.get(world);
+            if (data == null) {
+                data = (PlacedBlockSavedData) world.loadItemData(
+                        PlacedBlockSavedData.class,
+                        DATA_NAME
+                );
+                if (data == null) {
+                    data = new PlacedBlockSavedData(DATA_NAME);
+                    world.setItemData(DATA_NAME, data);
+                }
+                DATA_BY_WORLD.put(world, data);
             }
-            return set;
+            return data;
         }
     }
 

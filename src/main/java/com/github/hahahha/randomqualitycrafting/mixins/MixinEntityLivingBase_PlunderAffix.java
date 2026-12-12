@@ -48,6 +48,14 @@ public class MixinEntityLivingBase_PlunderAffix {
         PlunderDropRuntimeContext.set(victim, chance, player.getRNG());
     }
 
+    @Inject(method = "onDeath", at = @At("RETURN"))
+    private void clearPlunderContextAfterDropFlow(DamageSource damageSource, CallbackInfo ci) {
+        PlunderDropRuntimeContext.PlunderContext context = PlunderDropRuntimeContext.get();
+        if (context != null && context.victim == (EntityLivingBase) (Object) this) {
+            PlunderDropRuntimeContext.clear();
+        }
+    }
+
     @Inject(method = "onDeathUpdate", at = @At("HEAD"))
     private void clearPlunderContextAfterDeath(CallbackInfo ci) {
         PlunderDropRuntimeContext.PlunderContext context = PlunderDropRuntimeContext.get();

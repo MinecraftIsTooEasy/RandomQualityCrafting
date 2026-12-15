@@ -25,6 +25,7 @@ import net.minecraft.ItemAxe;
 import net.minecraft.ItemPickaxe;
 import net.minecraft.ItemShovel;
 import net.minecraft.ItemStack;
+import net.minecraft.ITileEntityProvider;
 import net.minecraft.World;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -113,7 +114,7 @@ public class MixinBlock_ProsperityAffix {
         if (!isProsperityTool(held)) {
             return;
         }
-        if (isFortuneAffectedBlock(self) || playerPlaced) {
+        if (isFortuneAffectedBlock(self) || self instanceof ITileEntityProvider || playerPlaced) {
             return;
         }
         float bonusChance = AffixEffects.getEffectBonus(held, EffectTypes.PROSPERITY_DROP_CHANCE);

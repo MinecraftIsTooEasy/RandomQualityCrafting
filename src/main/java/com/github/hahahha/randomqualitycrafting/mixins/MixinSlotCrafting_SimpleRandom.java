@@ -1,7 +1,7 @@
 package com.github.hahahha.randomqualitycrafting.mixins;
 
 import com.github.hahahha.randomqualitycrafting.FeatureGate;
-import com.github.hahahha.randomqualitycrafting.util.QualityHelper;
+import com.github.hahahha.randomqualitycrafting.util.CraftedQualityRollContext;
 import net.minecraft.*;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -15,15 +15,21 @@ public class MixinSlotCrafting_SimpleRandom {
     @Shadow(remap = false)
     private CraftingResult crafting_result;
 
-    @Inject(method = "onPickupFromSlot", at = @At("HEAD"))
-    private void onPickupFromSlot(EntityPlayer player, ItemStack itemStack, CallbackInfo ci) {
-        if (itemStack == null) return;
+    @Shadow(remap = false)
+    private EntityPlayer thePlayer;
+
+    @Inject(method = "onCrafting(Lnet/minecraft/ItemStack;)V", at = @At("RETURN"))
+    private void prepareCraftedQualityRoll(ItemStack resultStack, CallbackInfo ci) {
+        if (resultStack == null || this.thePlayer == null || this.thePlayer.worldObj.isRemote) {
+            return;
+        }
         if (crafting_result != null && crafting_result.quality_override != null) {
             return;
         }
-
-        if (FeatureGate.isRandomQualityEnabled()) {
-            QualityHelper.applyRandomQuality(itemStack);
+        if (!FeatureGate.isRandomQualityEnabled()) {
+            return;
         }
+        CraftedQualityRollContext.arm(this.thePlayer, resultStack);
     }
+
 }

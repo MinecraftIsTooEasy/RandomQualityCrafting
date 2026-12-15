@@ -2,6 +2,7 @@ package com.github.hahahha.randomqualitycrafting.config;
 
 import com.github.hahahha.randomqualitycrafting.affix.Affix;
 import com.github.hahahha.randomqualitycrafting.affix.AffixConfig;
+import com.github.hahahha.randomqualitycrafting.Compatibility;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
@@ -27,9 +28,23 @@ public final class RQCConfigIO {
 
     public static synchronized void loadRuntimeConfig() {
         JsonObject root = readRootOrCreate();
+        migrateLegacyITECompatibility(root);
         QualityCombinedConfig.loadFromJson(root);
         migrateLegacyProbabilitiesToWeights(root);
         AffixConfig.loadFromJson(root);
+    }
+
+    private static void migrateLegacyITECompatibility(JsonObject root) {
+        if (root == null || !root.has("enableITECompatibility")) {
+            return;
+        }
+        if (!root.has("enableWorkbenchRandomQuality")) {
+            boolean legacyCompatibility = root.get("enableITECompatibility").getAsBoolean();
+            boolean randomQualityWasActive = !legacyCompatibility || !Compatibility.HAS_ITE;
+            root.addProperty("enableWorkbenchRandomQuality", randomQualityWasActive);
+        }
+        root.remove("enableITECompatibility");
+        writeRoot(root);
     }
 
     private static void migrateLegacyProbabilitiesToWeights(JsonObject root) {
@@ -116,7 +131,7 @@ public final class RQCConfigIO {
         root.add("weights", gson.toJsonTree(QualityCombinedConfig.getDefaultWeights()));
         root.add("attributes", gson.toJsonTree(QualityCombinedConfig.getDefaultAttributes()));
         root.addProperty("enableRecast", true);
-        root.addProperty("enableITECompatibility", true);
+        root.addProperty("enableWorkbenchRandomQuality", true);
         root.addProperty("enableAffixes", true);
         root.addProperty("affixCountMin", 1);
         root.addProperty("affixCountMax", 3);
@@ -134,7 +149,7 @@ public final class RQCConfigIO {
             Map<String, Integer> weights,
             Map<String, QualityCombinedConfig.QualityAttribute> attributes,
             boolean enableRecast,
-            boolean enableITECompatibility,
+            boolean enableWorkbenchRandomQuality,
             boolean enableAffixes,
             int affixCountMin,
             int affixCountMax,
@@ -145,7 +160,8 @@ public final class RQCConfigIO {
         root.add("weights", gson.toJsonTree(weights));
         root.add("attributes", gson.toJsonTree(attributes));
         root.addProperty("enableRecast", enableRecast);
-        root.addProperty("enableITECompatibility", enableITECompatibility);
+        root.remove("enableITECompatibility");
+        root.addProperty("enableWorkbenchRandomQuality", enableWorkbenchRandomQuality);
         root.addProperty("enableAffixes", enableAffixes);
         root.addProperty("affixCountMin", affixCountMin);
         root.addProperty("affixCountMax", affixCountMax);

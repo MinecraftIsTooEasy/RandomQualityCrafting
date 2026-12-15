@@ -1,5 +1,5 @@
 mod.randomqualitycrafting.name=RandomQualityCrafting
-randomqualitycrafting.loginMessage=RQC%s | 期望耐久倍率: %s | ITE兼容: %s | 词缀: %s | 重铸: %s
+randomqualitycrafting.loginMessage=RQC%s | 期望耐久倍率: %s | 工作台随机品质: %s | 词缀: %s | 重铸: %s
 randomqualitycrafting.state.enabled=已启用
 randomqualitycrafting.state.disabled=已关闭
 randomqualitycrafting.state.not_installed=未安装
@@ -38,8 +38,8 @@ config.tab.randomqualitycrafting.affixes=词缀配置
 config.tab.randomqualitycrafting.affixes.comment=每个词缀的基础值、最大等级与权重
 config.name.enableRecast=启用重铸台
 config.comment.enableRecast=启用或禁用重铸台功能
-config.name.enableITECompatibility=启用 ITE兼容
-config.comment.enableITECompatibility=在 MITE-ITE 环境中启用兼容行为
+config.name.enableWorkbenchRandomQuality=工作台随机品质
+config.comment.enableWorkbenchRandomQuality=启用后，工作台制作的装备会随机获得品质；关闭后保留游戏及其他模组的工作台品质流程
 config.name.enableAffixes=启用词缀系统
 config.comment.enableAffixes=启用重铸时的随机词缀生成
 config.name.affixCountMin=最少词缀数量

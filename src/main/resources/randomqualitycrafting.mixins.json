@@ -7,6 +7,8 @@
   "mixins": [
     "MixinSlotCrafting_DisableFeatures",
     "MixinSlotCrafting_SimpleRandom",
+    "MixinInventoryPlayer_CraftedQuality",
+    "MixinContainerRepairQualityGate",
     "MixinItem_QualityAttributes",
     "MixinItemStack_TooltipDurability",
     "MixinBlock_ProsperityAffix",

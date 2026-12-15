@@ -46,7 +46,7 @@ public final class RQCManyLibConfig {
     private static Method doubleSet;
 
     private static Object cfgEnableRecast;
-    private static Object cfgEnableITECompatibility;
+    private static Object cfgEnableWorkbenchRandomQuality;
     private static Object cfgEnableAffixes;
     private static Object cfgAffixCountMin;
     private static Object cfgAffixCountMax;
@@ -138,14 +138,14 @@ public final class RQCManyLibConfig {
             translateOrFallback = stringUtilsClass.getMethod("getTranslatedOrFallback", String.class, String.class);
 
             cfgEnableRecast = ofBoolean.invoke(null, "enableRecast");
-            cfgEnableITECompatibility = ofBoolean.invoke(null, "enableITECompatibility");
+            cfgEnableWorkbenchRandomQuality = ofBoolean.invoke(null, "enableWorkbenchRandomQuality");
             cfgEnableAffixes = ofBoolean.invoke(null, "enableAffixes");
             cfgAffixCountMin = ofInteger.invoke(null, "affixCountMin", 1, 0, 16);
             cfgAffixCountMax = ofInteger.invoke(null, "affixCountMax", 3, 0, 16);
             cfgAffixWeightedRandom = ofBoolean.invoke(null, "affixWeightedRandom");
 
             addGeneralConfig(cfgEnableRecast);
-            addGeneralConfig(cfgEnableITECompatibility);
+            addGeneralConfig(cfgEnableWorkbenchRandomQuality);
             addGeneralConfig(cfgEnableAffixes);
             addGeneralConfig(cfgAffixCountMin);
             addGeneralConfig(cfgAffixCountMax);
@@ -325,7 +325,7 @@ public final class RQCManyLibConfig {
 
     private static void syncManyLibValuesFromRuntime() throws Exception {
         booleanSet.invoke(cfgEnableRecast, QualityCombinedConfig.isRecastEnabled());
-        booleanSet.invoke(cfgEnableITECompatibility, QualityCombinedConfig.isITECompatibilityEnabled());
+        booleanSet.invoke(cfgEnableWorkbenchRandomQuality, QualityCombinedConfig.isWorkbenchRandomQualityEnabled());
         booleanSet.invoke(cfgEnableAffixes, QualityCombinedConfig.isEnableAffixes());
         integerSet.invoke(cfgAffixCountMin, QualityCombinedConfig.getAffixCountMin());
         integerSet.invoke(cfgAffixCountMax, QualityCombinedConfig.getAffixCountMax());
@@ -412,7 +412,10 @@ public final class RQCManyLibConfig {
 
     private static void saveFromManyLib() throws Exception {
         boolean enableRecast = asBoolean(booleanGet.invoke(cfgEnableRecast), QualityCombinedConfig.isRecastEnabled());
-        boolean enableITECompatibility = asBoolean(booleanGet.invoke(cfgEnableITECompatibility), QualityCombinedConfig.isITECompatibilityEnabled());
+        boolean enableWorkbenchRandomQuality = asBoolean(
+                booleanGet.invoke(cfgEnableWorkbenchRandomQuality),
+                QualityCombinedConfig.isWorkbenchRandomQualityEnabled()
+        );
         boolean enableAffixes = asBoolean(booleanGet.invoke(cfgEnableAffixes), QualityCombinedConfig.isEnableAffixes());
         int affixCountMin = clampInt(asInt(integerGet.invoke(cfgAffixCountMin), QualityCombinedConfig.getAffixCountMin()), 0, 64);
         int affixCountMax = clampInt(asInt(integerGet.invoke(cfgAffixCountMax), QualityCombinedConfig.getAffixCountMax()), 0, 64);
@@ -480,7 +483,7 @@ public final class RQCManyLibConfig {
                 qualityWeights,
                 attributes,
                 enableRecast,
-                enableITECompatibility,
+                enableWorkbenchRandomQuality,
                 enableAffixes,
                 affixCountMin,
                 affixCountMax,

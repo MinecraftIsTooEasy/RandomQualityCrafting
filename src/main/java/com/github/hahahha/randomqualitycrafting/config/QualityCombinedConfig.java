@@ -1,6 +1,7 @@
 package com.github.hahahha.randomqualitycrafting.config;
 
 import com.github.hahahha.randomqualitycrafting.api.PlunderDropBlacklistApi;
+import com.github.hahahha.randomqualitycrafting.Compatibility;
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -23,7 +24,7 @@ public class QualityCombinedConfig {
         LinkedHashMap<String, Integer> weights = new LinkedHashMap<>();
         LinkedHashMap<String, QualityAttribute> attributes = new LinkedHashMap<>();
         boolean enableRecast = true;
-        boolean enableITECompatibility = true;
+        boolean enableWorkbenchRandomQuality = true;
         boolean enableAffixes = true;
         int affixCountMin = 1;
         int affixCountMax = 3;
@@ -86,7 +87,13 @@ public class QualityCombinedConfig {
         }
 
         if (root.has("enableRecast")) newData.enableRecast = root.get("enableRecast").getAsBoolean();
-        if (root.has("enableITECompatibility")) newData.enableITECompatibility = root.get("enableITECompatibility").getAsBoolean();
+        if (root.has("enableWorkbenchRandomQuality")) {
+            newData.enableWorkbenchRandomQuality = root.get("enableWorkbenchRandomQuality").getAsBoolean();
+        } else if (root.has("enableITECompatibility")) {
+            // Preserve the old runtime behavior when loading an unmigrated config.
+            boolean legacyCompatibility = root.get("enableITECompatibility").getAsBoolean();
+            newData.enableWorkbenchRandomQuality = !legacyCompatibility || !Compatibility.HAS_ITE;
+        }
         if (root.has("enableAffixes")) newData.enableAffixes = root.get("enableAffixes").getAsBoolean();
         if (root.has("affixCountMin")) newData.affixCountMin = root.get("affixCountMin").getAsInt();
         if (root.has("affixCountMax")) newData.affixCountMax = root.get("affixCountMax").getAsInt();
@@ -171,7 +178,7 @@ public class QualityCombinedConfig {
         defaultData.weights = getDefaultWeights();
         defaultData.attributes = getDefaultAttributes();
         defaultData.enableRecast = true;
-        defaultData.enableITECompatibility = true;
+        defaultData.enableWorkbenchRandomQuality = true;
         defaultData.enableAffixes = true;
         defaultData.affixCountMin = 1;
         defaultData.affixCountMax = 3;
@@ -188,9 +195,15 @@ public class QualityCombinedConfig {
         return data.enableRecast;
     }
 
-    public static boolean isITECompatibilityEnabled() {
+    public static boolean isWorkbenchRandomQualityEnabled() {
         if (data == null) loadDefault();
-        return data.enableITECompatibility;
+        return data.enableWorkbenchRandomQuality;
+    }
+
+    /** @deprecated Use {@link #isWorkbenchRandomQualityEnabled()}. */
+    @Deprecated
+    public static boolean isITECompatibilityEnabled() {
+        return isWorkbenchRandomQualityEnabled();
     }
 
     public static boolean isEnableAffixes() {

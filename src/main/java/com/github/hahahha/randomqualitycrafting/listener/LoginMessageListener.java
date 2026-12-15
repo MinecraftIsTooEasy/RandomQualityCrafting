@@ -1,6 +1,5 @@
 package com.github.hahahha.randomqualitycrafting.listener;
 
-import com.github.hahahha.randomqualitycrafting.Compatibility;
 import com.github.hahahha.randomqualitycrafting.FeatureGate;
 import com.github.hahahha.randomqualitycrafting.RandomQualityCrafting;
 import com.github.hahahha.randomqualitycrafting.config.QualityCombinedConfig;
@@ -21,14 +20,9 @@ public class LoginMessageListener implements IPlayerEventListener {
         ServerPlayer player = event.player();
         double expectedMultiplier = calculateExpectedDurabilityMultiplier();
 
-        ChatMessageComponent iteStatus;
-        if (Compatibility.HAS_ITE) {
-            iteStatus = QualityCombinedConfig.isITECompatibilityEnabled()
-                    ? coloredState("randomqualitycrafting.state.enabled", EnumChatFormatting.DARK_GREEN)
-                    : coloredState("randomqualitycrafting.state.disabled", EnumChatFormatting.DARK_RED);
-        } else {
-            iteStatus = coloredState("randomqualitycrafting.state.not_installed", EnumChatFormatting.GRAY);
-        }
+        ChatMessageComponent workbenchQualityStatus = FeatureGate.isRandomQualityEnabled()
+                ? coloredState("randomqualitycrafting.state.enabled", EnumChatFormatting.DARK_GREEN)
+                : coloredState("randomqualitycrafting.state.disabled", EnumChatFormatting.DARK_RED);
 
         ChatMessageComponent affixStatus = QualityCombinedConfig.isEnableAffixes()
                 ? coloredState("randomqualitycrafting.state.enabled", EnumChatFormatting.DARK_GREEN)
@@ -41,7 +35,7 @@ public class LoginMessageListener implements IPlayerEventListener {
                 "randomqualitycrafting.loginMessage",
                 RandomQualityCrafting.getModVersion(),
                 String.format(Locale.ROOT, "%.2f", expectedMultiplier),
-                iteStatus,
+                workbenchQualityStatus,
                 affixStatus,
                 recastStatus
         );
